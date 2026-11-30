@@ -954,6 +954,12 @@ a.lk,a.lk-btn{color:inherit}
 .app[data-mode="manage"] .sh-block li .obj{width:calc(1.25in - 18px)}
 .dn{position:absolute;left:calc(100% + 6px + 1.25in - 12px);top:1px;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-faint);border:1px solid transparent;border-radius:2px;padding:0}
 .dn:hover{color:var(--ink);border-color:var(--border-hi-color)}
+/* play menu off: the objective column takes the rail's space */
+.sh-grid.no-rail .sh-colhead,.sh-grid.no-rail .sh-block{grid-template-columns:.36in .36in 1fr 3.15in}
+.sh-grid.no-rail .sh-block li .obj{width:3.15in;text-align:left}
+.sh-grid.no-rail .sh-block .ob{text-align:left}
+.app[data-mode="manage"] .sh-grid.no-rail .sh-block li .obj{width:calc(3.15in - 18px)}
+.app[data-mode="manage"] .sh-grid.no-rail .dn{left:calc(100% + 6px + 3.15in - 12px)}
 .dn.has{color:var(--team);border-color:var(--team)}
 .dn svg{display:block}
 .dn-list{display:flex;flex-direction:column;gap:4px}
