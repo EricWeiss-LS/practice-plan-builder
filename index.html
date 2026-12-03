@@ -1097,6 +1097,7 @@ a.lk,a.lk-btn{color:inherit}
 .pb-desc .desc .ds-pts{margin-left:12px}.pb-desc .desc .ds-pts li{padding:0}
 .pb-desc .desc .ds-r+.ds-r{margin-top:2px}
 .dlg-ov.desc-ed{z-index:120}
+.view-row{align-items:flex-start;color:var(--ink)}.view-row input{margin-top:3px}.view-row b{font-weight:700;font-size:13px}.view-row .hint{display:block}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
@@ -1554,8 +1555,12 @@ function playsAll(){const out=[];ST.playbook.forEach(sec=>sec.groups.forEach(g=>
 function playName(id){const p=playsAll().find(x=>x.id===id);return p?p.name:'(deleted play)';}
 const menu=()=>{if(!S)return [];if(!Array.isArray(S.menu))S.menu=[];return S.menu;};
 let RV='blocks';try{RV=localStorage.getItem('luceo.railView')||'blocks';}catch(e){}if(!['blocks','obj','plays','players'].includes(RV))RV='blocks';
-function setRailView(v){RV=v;try{localStorage.setItem('luceo.railView',v);}catch(e){}renderSheet();}
-function railHeadHtml(){const b=(v,l)=>`<button class="${RV===v?'on':''}" data-rv="${v}">${l}</button>`;return `<div class="sh-rh">${b('blocks','Blocks')}${b('obj','Objectives')}${b('plays','Play menu')}${b('players','Players')}</div>`;}
+const VIEW_DEFS=[['obj','Objectives','One line per drill: what it has to produce. In Manage each objective is graded A to D with a note, and the grades feed the Track page.'],['plays','Play menu','The calls you will run today, by section of your playbook. On the court, tap a call to open its diagram; reps and grades are recorded from the chart icon.'],['players','Players','Your roster by section. In Manage, rate each player on the five criteria; the averages build the player history in Track.']];
+function views(){if(!S)return {obj:true,plays:true,players:true};if(!S.views)S.views={obj:true,plays:true,players:true};return S.views;}
+function viewOn(v){return v==='blocks'||views()[v]!==false;}
+function setView(v,on){views()[v]=!!on;if(!on&&RV===v)RV='blocks';up('practice',true);}
+function setRailView(v){if(!viewOn(v))v='blocks';RV=v;try{localStorage.setItem('luceo.railView',v);}catch(e){}renderSheet();}
+function railHeadHtml(){const b=(v,l)=>`<button class="${RV===v?'on':''}" data-rv="${v}">${l}</button>`;const on=VIEW_DEFS.filter(([v])=>viewOn(v));if(!on.length)return '';return `<div class="sh-rh">${b('blocks','Blocks')}${on.map(([v,l])=>b(v,l)).join('')}</div>`;}
 function callBadge(c){const tot=callTotal(c);const e=c&&c.g&&c.g[gkey(TG)];const gr=(e&&e.grade)||(c&&c.g&&(Object.values(c.g).find(x=>x.grade)||{}).grade)||'';return (tot?`<b>×${tot}</b>`:'')+(gr?`<i class="g${gr}">${gr}</i>`:'');}
 function rosterSecs(){if(!Array.isArray(ST.rosterSecs))ST.rosterSecs=[];return ST.rosterSecs;}
 function rosterSecAdd(name){const n=(name||'').trim();if(!n)return;rosterSecs().push({id:uid(),name:n});up('settings',true);}
@@ -1923,6 +1928,13 @@ function renderEditor0(){
   ${seasonEditable()?'':`<div class="ro-note">${esc(viewSeason()?viewSeason().name:'')} is archived. Everything here is read only; switch to the active season from the season menu.</div>`}
   ${isHeadOrNone()?'':`<div class="ro-note">Read only. ${esc(coachName((headCoach()||{}).id))} builds the plan. Record your station's results in Results or Manage.</div>`}
   <details class="sec">
+    <summary><span class="chev">›</span><span class="ck on"></span><span class="name">Sheet views</span><span class="meta">${(()=>{const on=VIEW_DEFS.filter(([v])=>viewOn(v)).map(x=>x[1]);return on.length?on.join(' · '):'blocks only';})()}</span></summary>
+    <div class="body">
+      <div class="hint" style="margin-bottom:6px">Blocks are always on the sheet. Pick which of the other views this practice carries; each becomes a tab on the sheet in Build and Manage.</div>
+      ${VIEW_DEFS.map(([v,l,d])=>`<label class="chk-row view-row"><input type="checkbox" ${viewOn(v)?'checked':''} onchange="setView('${v}',this.checked)"><span><b>${l}</b><span class="hint" style="margin:2px 0 0">${d}</span></span></label>`).join('')}
+    </div>
+  </details>
+  <details class="sec">
     <summary><span class="chev">›</span><span class="ck ${m.label&&m.number&&m.date&&(m.title||'').trim()?'on':''}"></span><span class="name">Session</span><span class="meta">${esc(m.label)} #${esc(m.number)}${(m.title||'').trim()?'':' · no title'}</span></summary>
     <div class="body">
       <div class="g3">
@@ -1952,13 +1964,13 @@ function renderEditor0(){
     </div>
   </details>
 
-  <details class="sec">
+  ${viewOn('plays')?`<details class="sec">
     <summary><span class="chev">›</span><span class="ck ${menu().length?'on':''}"></span><span class="name">Play menu</span><span class="meta">${menu().length?menu().length+' calls':'optional'}</span></summary>
     <div class="body">
       <div class="hint" style="margin-bottom:8px">The Play menu view of the sheet's right column. Starts empty each practice; add the calls you will run today, one per row, under their section. Type a play that is not in your playbook yet and it is created there.</div>
       <div id="menuList">${menuListHtml()}</div>
     </div>
-  </details>
+  </details>`:''}
 
   </div>
   <div class="etab" data-tab="reflect" ${ET==='reflect'?'':'hidden'}>
@@ -2165,7 +2177,7 @@ function edBind(sh){
   sh.addEventListener('focusout',e=>{const el=e.target.closest&&e.target.closest('[data-ed]');if(!el)return;if(ED_T)edFlush(el.dataset.ed);});
   sh.addEventListener('paste',e=>{const el=e.target.closest&&e.target.closest('[data-ed]');if(!el)return;e.preventDefault();const t=(e.clipboardData.getData('text/plain')||'').replace(/\s*\n+\s*/g,' ');document.execCommand('insertText',false,t);});
 }
-function renderSheet(){if(S)syncTags(S);const ed=edOn();
+function renderSheet(){if(S)syncTags(S);const ed=edOn();if(S&&!viewOn(RV))RV='blocks';
   const t=ST.team;document.documentElement.style.setProperty('--team',t.accent||'#E85D2C');document.documentElement.style.setProperty('--team-ink',t.ink||'#ECECEC');
   const sh=document.getElementById('sheet');if(!S){sh.innerHTML='';return;}
   const m=S.meta;let run=0;
@@ -2515,11 +2527,11 @@ function templatesHtml(){const mine=templates();const row=t=>`<div class="tpl-r 
   return `<div class="tpl"><div class="tpl-g">My templates</div>${mine.length?mine.map(row).join(''):'<div class="hint" style="padding:4px 10px 8px">None yet. Save any practice as a template with the button below.</div>'}${starterTemplates().length?`<div class="tpl-g">Luceo starters</div>${starterTemplates().map(row).join('')}`:''}</div>`;}
 async function applyTemplate(id){if(!seasonEditable()){toast('This season is archived.');return;}const t=templateById(id);if(!t||!S)return;
   if(S.blocks.length&&!await ask(`Replace this practice's ${S.blocks.length} block${S.blocks.length===1?'':'s'}, key focus and theme with "${t.name}"? Results are not affected.`,'Use template'))return;
-  if(Array.isArray(t.menu))S.menu=t.menu.filter(id=>playsAll().some(p=>p.id===id));S.blocks=stripBlocks(t.blocks,true);S.keyFocus={text:t.keyFocus.text||'',bullets:(t.keyFocus.bullets||[]).slice(),clips:[]};const tplNames=new Set(starterTemplates().concat(templates()).map(x=>(x.name||'').trim()));const tplFocus=new Set(starterTemplates().concat(templates()).map(x=>(x.focus||'').trim()).filter(Boolean));if((!S.meta.focus||tplFocus.has(S.meta.focus.trim()))&&t.focus)S.meta.focus=t.focus;if((!S.meta.title||tplNames.has(S.meta.title.trim()))&&t.name)S.meta.title=t.name;
+  if(Array.isArray(t.menu))S.menu=t.menu.filter(id=>playsAll().some(p=>p.id===id));if(t.views)S.views={obj:true,plays:true,players:true,...t.views};S.blocks=stripBlocks(t.blocks,true);S.keyFocus={text:t.keyFocus.text||'',bullets:(t.keyFocus.bullets||[]).slice(),clips:[]};const tplNames=new Set(starterTemplates().concat(templates()).map(x=>(x.name||'').trim()));const tplFocus=new Set(starterTemplates().concat(templates()).map(x=>(x.focus||'').trim()).filter(Boolean));if((!S.meta.focus||tplFocus.has(S.meta.focus.trim()))&&t.focus)S.meta.focus=t.focus;if((!S.meta.title||tplNames.has(S.meta.title.trim()))&&t.name)S.meta.title=t.name;
   applyBlocksToLibrary();syncTags(S);
   persist('settings');up('practice',true);renderLib();toast(`Plan built from "${t.name}". Edit anything.`);}
 async function saveTemplate(){if(!S||!S.blocks.length){toast('Add blocks first.');return;}const name=await askText('Save this practice as a template',{value:S.meta.title||'',placeholder:'Tryouts, Game day minus one, Shootaround',okLabel:'Save template',hint:'Blocks, drills, key focus, theme and the play rail are kept. Results, clock and diagrams are not.'});if(name===null||!name)return;
-  templates().push({id:uid(),name,focus:S.meta.focus||'',keyFocus:{text:kf().text||'',bullets:kf().bullets.slice(),clips:[]},blocks:stripBlocks(S.blocks,true),menu:menu().slice()});up('settings',true);toast('Template saved: '+name);}
+  templates().push({id:uid(),name,focus:S.meta.focus||'',keyFocus:{text:kf().text||'',bullets:kf().bullets.slice(),clips:[]},blocks:stripBlocks(S.blocks,true),menu:menu().slice(),views:{...views()}});up('settings',true);toast('Template saved: '+name);}
 async function delTemplate(id){const i=templates().findIndex(t=>t.id===id);if(i<0)return;if(!await ask(`Delete template "${templates()[i].name}"?`))return;templates().splice(i,1);up('settings',true);}
 async function exportTeam(){await deliver(`luceo-team-${slug(ST.team.name)}-${today()}.json`,JSON.stringify(teamPayload(),null,1));toast('Team file saved');}
 async function applyTeam(payload,sourceLabel){const n=(payload.roster||[]).length,c=(payload.coaches||[]).length,d=(payload.drills||[]).length;
