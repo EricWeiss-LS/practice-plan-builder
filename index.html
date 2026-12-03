@@ -665,7 +665,7 @@ input.mono,textarea.mono{font-family:var(--font-mono);font-size:12px}
 .pdf-block .pb-dn{font-size:11pt;font-weight:700;color:var(--ink);line-height:1.2}
 .pdf-block .pb-sub{font-family:var(--font-mono);font-size:6.5pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--team);margin-left:8px}
 .pdf-block .pb-obj{font-family:var(--font-mono);font-size:7.5pt;color:var(--team);margin-top:3px}
-.pdf-block .pb-desc{font-size:8pt;line-height:1.4;color:var(--ink-dim);white-space:pre-wrap;margin-top:6px}
+.pdf-block .pb-desc{font-size:8pt;line-height:1.4;color:var(--ink);white-space:pre-wrap;margin-top:6px}.pb-desc .desc{white-space:normal}
 .pdf-block .pb-none{color:var(--ink-faint);font-style:italic}
 .pdfstage .rp{width:8.5in;padding:.45in .5in;background:var(--bg)}
 .pdfstage .rp .rp-head{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding-bottom:10px;margin-bottom:14px;border-bottom:2px solid var(--team)}
@@ -1064,6 +1064,39 @@ a.lk,a.lk-btn{color:inherit}
   .how{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* in-place editing on the sheet */
+.sh-ed{outline:none;border-radius:3px;cursor:text;min-height:1.1em}
+.sh-ed:empty::before{content:attr(data-ph);color:var(--ink-faint);font-weight:400;font-style:italic}
+.sh-ed:hover{box-shadow:inset 0 0 0 1px var(--border-color)}
+.sh-ed:focus{box-shadow:inset 0 0 0 1px var(--team);background:rgba(255,255,255,.035)}
+.sh-block li.ln-empty{font-style:italic;color:var(--ink-faint)}
+.sh-block.flash{box-shadow:inset 0 0 0 2px var(--team);border-radius:4px;transition:box-shadow .2s}
+.pdfstage .sh-ed{box-shadow:none;background:none}
+.pdfstage .sh-ed:empty,.pdfstage .ln-empty{display:none}
+.blk .head button.ttl{background:none;border:none;color:inherit;font:inherit;font-weight:700;font-size:13px;text-align:left;padding:0;cursor:pointer;min-width:0}
+.blk .head button.ttl:hover{color:var(--team)}
+.blk .head .mins{display:flex;align-items:center;gap:4px;font-family:var(--font-mono);font-size:10px;letter-spacing:.06em;color:var(--ink-faint)}
+.blk .head .mins input{width:46px;padding:2px 5px;font-family:var(--font-mono);font-size:12px;text-align:right}
+.ck{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--border-color);display:inline-grid;place-items:center;flex:none;font-size:9px;line-height:1;color:transparent}
+.ck::before{content:'✓'}
+.ck.on{background:var(--team);border-color:var(--team);color:#fff}
+
+/* formatted drill descriptions */
+.desc .ds{margin-top:10px}.desc .ds:first-child{margin-top:0}
+.desc .ds-h{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--team);margin-bottom:3px}
+.desc .ds-b{font-size:14px;line-height:1.55;color:var(--ink);white-space:pre-wrap;max-width:860px}
+.desc .ds-r+.ds-r{margin-top:4px}.desc .ds-r b{color:var(--ink);font-weight:700}
+.desc .ds-pts{margin:2px 0 0 18px;padding:0;list-style:disc;font-size:14px;line-height:1.55;color:var(--ink);max-width:860px}
+.desc .ds-pts li{padding:1px 0}
+.de-prev{max-height:240px;overflow:auto;padding:10px 12px;border:1px solid var(--border-color);border-radius:var(--radius);background:var(--bg-3)}
+.de-prev .desc .ds-b,.de-prev .desc .ds-pts{font-size:13px;line-height:1.5}
+.pb-desc .desc .ds{margin-top:5px}.pb-desc .desc .ds:first-child{margin-top:0}
+.pb-desc .desc .ds-h{font-size:6.5pt;margin-bottom:1px}
+.pb-desc .desc .ds-b,.pb-desc .desc .ds-pts{font-size:8pt;line-height:1.4;max-width:none}
+.pb-desc .desc .ds-pts{margin-left:12px}.pb-desc .desc .ds-pts li{padding:0}
+.pb-desc .desc .ds-r+.ds-r{margin-top:2px}
+.dlg-ov.desc-ed{z-index:120}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
@@ -1173,10 +1206,33 @@ function diagPlay(ov,data,hostSel){data=data||diagAnimData(CT.ref&&CT.ref.svg);c
     ANIM.raf=requestAnimationFrame(frame);};
   render();pb.textContent='■ Stop';step();}
 function diagStop(ov){if(ANIM){cancelAnimationFrame(ANIM.raf);clearTimeout(ANIM.raf);}ANIM=null;ov=ov||document.getElementById('courtOv');if(!ov)return;const l=ov.querySelector('#animLayer');if(l)l.remove();ov.querySelectorAll('.diagram svg svg').forEach(st=>{st.style.opacity='';});ov.querySelectorAll('#ctPlay,#ctPlayAuth').forEach(pb=>{pb.textContent='▶ Play';});ov.querySelectorAll('#ctStep,#ctStepAuth').forEach(cnt=>{cnt.textContent='';});}
+/* Descriptions: four sections stored as one text (Setup / How it runs / Rules & progressions / Coaching points), so library files and the starter deck stay compatible */
+const DESC_H=/(?:^|\n)[ \t]*([A-Z][A-Za-z ]{1,30}):[ \t]*/g;
+function descParse(txt){const o={setup:'',how:'',rules:[],points:[]};const t=(txt||'').replace(/\r/g,'').trim();if(!t)return o;const parts=[];let m,last=0,lab=null;const re=new RegExp(DESC_H.source,'g');
+  while((m=re.exec(t))){if(lab!==null)parts.push([lab,t.slice(last,m.index)]);else if(t.slice(0,m.index).trim())parts.push([null,t.slice(0,m.index)]);lab=m[1];last=re.lastIndex;}
+  if(lab!==null)parts.push([lab,t.slice(last)]);else parts.push([null,t]);
+  let any=false,plain='';
+  parts.forEach(([l,body])=>{body=body.trim();if(l===null){plain+=(plain?'\n\n':'')+body;return;}any=true;
+    if(/^setup$/i.test(l))o.setup+=(o.setup?'\n':'')+body;
+    else if(/^how it runs$/i.test(l))o.how+=(o.how?'\n\n':'')+body;
+    else if(/^coaching points?$/i.test(l))body.split('\n').forEach(x=>{x=x.replace(/^\s*[-•*]\s*/,'').trim();if(x)o.points.push(x);});
+    else o.rules.push(l+': '+body.replace(/\s*\n+\s*/g,' '));});
+  if(!any)o.how=plain;else if(plain)o.how=(plain+'\n\n'+o.how).trim();
+  return o;}
+function descBuild(o){const parts=[];const setup=(o.setup||'').trim(),how=(o.how||'').trim();if(setup)parts.push('Setup: '+setup);if(how)parts.push('How it runs: '+how);
+  (o.rules||[]).forEach(r=>{r=(r||'').trim();if(!r)return;parts.push(/^[A-Z][A-Za-z ]{1,30}:/.test(r)?r:'Rule: '+r);});
+  const pts=(o.points||[]).map(x=>(x||'').replace(/^\s*[-•*]\s*/,'').trim()).filter(Boolean);if(pts.length)parts.push('Coaching points:\n'+pts.map(x=>'- '+x).join('\n'));return parts.join('\n\n');}
+function descHtml(txt){const o=descParse(txt);if(!o.setup&&!o.how&&!o.rules.length&&!o.points.length)return '';const sec=(h,b)=>b?`<div class="ds"><div class="ds-h">${h}</div><div class="ds-b">${esc(b)}</div></div>`:'';
+  return `<div class="desc">${sec('Setup',o.setup)}${sec('How it runs',o.how)}${o.rules.length?`<div class="ds"><div class="ds-h">Rules &amp; progressions</div><div class="ds-b">${o.rules.map(r=>{const m=r.match(/^([A-Z][A-Za-z ]{1,30}):\s*([\s\S]*)$/);return `<div class="ds-r">${m?`<b>${esc(m[1])}.</b> ${esc(m[2])}`:esc(r)}</div>`;}).join('')}</div></div>`:''}${o.points.length?`<div class="ds"><div class="ds-h">Coaching points</div><ul class="ds-pts">${o.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}</div>`;}
+function openDescEditor(title,txt,onSave){document.querySelectorAll('.dlg-ov.desc-ed').forEach(x=>x.remove());const o=descParse(txt);const ov=document.createElement('div');ov.className='dlg-ov desc-ed';
+  const F=(id,l,ph,v,rows)=>`<div class="f"><label class="lbl">${l}</label><textarea id="${id}" rows="${rows}" placeholder="${esc(ph)}">${esc(v)}</textarea></div>`;
+  ov.innerHTML=`<div class="dlg" style="max-width:640px"><div class="dlg-t">${esc(title)}</div><div class="hint" style="margin-bottom:10px">Four sections, printed under the diagram and read on the court. Leave any of them empty.</div><div style="max-height:65vh;overflow:auto;padding-right:4px">${F('dsSetup','Setup','Lines, balls, spots, how many per basket',o.setup,2)}${F('dsHow','How it runs','The sequence: who does what, in what order, and how it rotates',o.how,5)}${F('dsRules','Rules & progressions','One per line: constraints, scoring, how to make it harder',o.rules.join('\n'),3)}${F('dsPts','Coaching points','One per line',o.points.join('\n'),4)}</div><div class="dlg-b" style="margin-top:12px"><button class="btn btn-secondary btn-sm" data-r="0">Cancel</button><button class="btn btn-primary btn-sm" data-r="1">Save</button></div></div>`;
+  ov.addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(!r){if(e.target===ov)ov.remove();return;}if(r.dataset.r==='1'){const v=id=>ov.querySelector('#'+id).value;onSave(descBuild({setup:v('dsSetup'),how:v('dsHow'),rules:v('dsRules').split('\n'),points:v('dsPts').split('\n')}));}ov.remove();});
+  document.body.appendChild(ov);ov.querySelector('#dsSetup').focus();}
 /* Court: the drill's or play's description, read on the floor and edited by the head coach */
-function refEntity(){const r=CT.ref||{};if(r.playId)return playsAll().find(x=>x.id===r.playId)||null;if(r.drillId)return drills().find(x=>x.id===r.drillId)||null;return null;}
+function refEntity(){const r=CT.ref||{};if(r.playId){for(const sec of ST.playbook)for(const g of sec.groups){const p=g.plays.find(x=>x.id===r.playId);if(p)return p;}return null;}if(r.drillId)return drills().find(x=>x.id===r.drillId)||null;return null;}
 function refDescHtml(){const e=refEntity();if(!e)return '';const txt=(e.desc||'').trim();const can=isHead()&&seasonEditable();
-  return `<div class="court-desc ${CT.descOpen?'':'off'}" id="courtDesc">${can?`<textarea id="ctDescText" rows="${Math.min(12,Math.max(4,(e.desc||'').split('\n').length+1))}" placeholder="How to run it: setup, reads, coaching points. Saved to the ${CT.ref.playId?'play':'drill'} and shown here every time it opens.">${esc(e.desc||'')}</textarea>`:txt?`<div class="cd-t">${esc(txt)}</div>`:'<div class="hint" style="margin:0">No description yet. The head coach adds one here or in the library.</div>'}</div>`;}
+  return `<div class="court-desc ${CT.descOpen?'':'off'}" id="courtDesc"><div class="cd-t">${txt?descHtml(txt):'<div class="hint" style="margin:0">No description yet.'+(can?'':' The head coach writes one from the drill editor or here.')+'</div>'}</div>${can?`<div style="margin-top:10px"><button class="btn btn-secondary btn-sm" id="ctDescEdit">${txt?'Edit description':'Write description'}</button></div>`:''}</div>`;}
 
 const DIAGRAMS={
   /* Motion offense install (Spartan Basketball deck). Rim at the top of the frame. */
@@ -1512,9 +1568,9 @@ const NOTE_ICON='<svg viewBox="0 0 16 16" width="11" height="11" fill="none" str
 function objGrade(k){return (my().objGrades||{})[k]||'';}
 function setObjGrade(k,g){if(!S)return;if(!seasonEditable()){toast('Archived season: read only.');return;}const O=my().objGrades;if(g)O[k]=g;else delete O[k];up('practice',true);}
 function cycleObjGrade(k){const i=GL.indexOf(objGrade(k));setObjGrade(k,GL[(i+1)%GL.length]);}
-function objRailHtml(mg){const secs=S.blocks.map((b,bi)=>({bi,title:b.title||('Block '+(bi+1)),lines:b.lines.map((l,j)=>({j,l})).filter(({l})=>(l.text||'').trim()&&(l.obj||'').trim())})).filter(x=>x.lines.length);
-  if(!secs.length)return '<div class="rail-empty">No objectives on this plan yet. Each drill line in Plan › Blocks has an objective field; what you write there shows here and can be graded.</div>';
-  return secs.map(sec=>`<div class="rail obj"><div class="rt">${esc(sec.title)}${mg?`<button class="rt-ex" data-osec="${sec.bi}" title="Grades and notes for ${esc(sec.title)}" aria-label="Grades and notes for ${esc(sec.title)}">${OBJ_ICON}</button>`:''}</div><div class="rc">${sec.lines.map(({j,l})=>{const k=sec.bi+':'+j;const g=objGrade(k);const note=(my().drillNotes||{})[k];return `<span class="call-line" data-obj="${k}" title="Tap to grade"><span class="ol-d">${esc(l.text)}</span><span class="ol-o">${esc(l.obj)}${g?`<i class="g${g}">${g}</i>`:''}${mg?`<button class="dn ${note?'has':''}" data-dn="${k}" title="${note?'Edit note':'Add a note'}" aria-label="Drill note">${NOTE_ICON}</button>`:''}</span></span>`;}).join('')}</div></div>`).join('');}
+function objRailHtml(mg){const ed=edOn();const secs=S.blocks.map((b,bi)=>({bi,title:b.title||('Block '+(bi+1)),lines:b.lines.map((l,j)=>({j,l})).filter(({l})=>(l.text||'').trim()&&(ed||(l.obj||'').trim()))})).filter(x=>x.lines.length);
+  if(!secs.length)return ed?'<div class="rail-empty">No drills on this plan yet. Add blocks and drills in the left column; each drill gets its objective written here.</div>':'<div class="rail-empty">No objectives on this plan yet. Each drill line in Plan › Blocks has an objective field; what you write there shows here and can be graded.</div>';
+  return secs.map(sec=>`<div class="rail obj"><div class="rt">${esc(sec.title)}${mg?`<button class="rt-ex" data-osec="${sec.bi}" title="Grades and notes for ${esc(sec.title)}" aria-label="Grades and notes for ${esc(sec.title)}">${OBJ_ICON}</button>`:''}</div><div class="rc">${sec.lines.map(({j,l})=>{const k=sec.bi+':'+j;const g=objGrade(k);const note=(my().drillNotes||{})[k];return `<span class="call-line" data-obj="${k}" ${mg?'title="Tap to grade"':''}><span class="ol-d">${esc(l.text)}</span>${ed?edHtml('span','ol-o','blocks.'+sec.bi+'.lines.'+j+'.obj',l.obj,'Objective: what this drill has to produce'):`<span class="ol-o">${esc(l.obj)}${g?`<i class="g${g}">${g}</i>`:''}${mg?`<button class="dn ${note?'has':''}" data-dn="${k}" title="${note?'Edit note':'Add a note'}" aria-label="Drill note">${NOTE_ICON}</button>`:''}</span>`}</span>`;}).join('')}</div></div>`).join('');}
 function openObjGrade(bi,focusJ){document.querySelectorAll('.dlg-ov.sec-tally').forEach(x=>x.remove());const b=S.blocks[bi];if(!b)return;const ro=!seasonEditable();const ov=document.createElement('div');ov.className='dlg-ov sec-tally';
   const rows=()=>b.lines.map((l,j)=>({j,l})).filter(({l})=>(l.text||'').trim());
   const render=()=>{ov.innerHTML=`<div class="dlg" style="max-width:560px"><div class="dlg-t">${esc(b.title||'Block '+(bi+1))}</div><div class="hint" style="margin-bottom:8px">Grade how each objective was executed and note what happened. Recorded under ${esc(coachName(coachId()))}.</div>
@@ -1695,7 +1751,7 @@ function drillEditOpen(di,preset){document.querySelectorAll('.drill-ed').forEach
     <div class="de-step"><div class="de-n">5</div><div class="de-b"><label class="lbl">Sub-focus <span class="de-opt">optional</span></label><div class="cb"><input type="text" id="deSub" value="${esc(d.sub)}" placeholder="Form shooting, Catch and shoot" ${d.cat&&d.focus?'':'disabled'}></div>
       <div class="hint">A specific type within the focus, the finest grain Track reports on. Example: <b>Offense › Shooting › Form shooting</b>.</div></div></div>
     <div class="de-step"><div class="de-n">6</div><div class="de-b"><label class="lbl">Objective cue <span class="de-opt">optional</span></label><input type="text" id="deObj" value="${esc(d.obj||'')}" placeholder="6 stops in a row"><div class="hint">Short. Fills the Objective column when you pick this drill in a block.</div></div></div>
-    <div class="de-step"><div class="de-n">7</div><div class="de-b"><label class="lbl">Description <span class="de-opt">optional</span></label><textarea id="deDesc" rows="4" placeholder="How to run it: setup, reads, coaching points.">${esc(d.desc||'')}</textarea><div class="hint">Opens from the Description button on the court in Manage.</div></div></div>
+    <div class="de-step"><div class="de-n">7</div><div class="de-b"><label class="lbl">Description <span class="de-opt">optional</span></label><textarea id="deDesc" hidden>${esc(d.desc||'')}</textarea><div id="dePrev" class="de-prev">${descHtml(d.desc||'')||'<div class="hint" style="margin:0">No description yet.</div>'}</div><button class="btn btn-secondary btn-sm" style="margin-top:8px" id="deDescBtn">${(d.desc||'').trim()?'Edit description':'Write description'}</button><div class="hint">Setup, how it runs, rules and progressions, coaching points. Printed under the diagram and read on the court in Manage.</div></div></div>
     <div class="dlg-b">${isNew?'':`<button class="btn btn-ghost btn-sm btn-danger" data-r="del">Delete drill</button><span style="flex:1"></span>`}<button class="btn btn-secondary btn-sm" data-r="0">Cancel</button><button class="btn btn-primary btn-sm" data-r="1">${isNew?'Create drill':'Save'}</button></div></div>`;
   const done=()=>{ov.remove();DE=null;document.removeEventListener('keydown',key);};const key=e=>{if(e.key==='Escape')done();};document.addEventListener('keydown',key);
   const cat=ov.querySelector('#deCat'),foc=ov.querySelector('#deFoc'),sub=ov.querySelector('#deSub');
@@ -1704,6 +1760,7 @@ function drillEditOpen(di,preset){document.querySelectorAll('.drill-ed').forEach
   cbAttach(foc,{items:()=>focuses(cat.value.trim()).map(l=>({label:l})),onPick:r=>{foc.value=r.label;gate();sub.focus();},onCommit:gate,empty:'Type a focus'});
   cbAttach(sub,{items:()=>subs(cat.value.trim(),foc.value.trim()).map(l=>({label:l})),onPick:r=>{sub.value=r.label;},empty:'Type a sub-focus'});
   cat.addEventListener('input',gate);foc.addEventListener('input',gate);
+  ov.addEventListener('click',ev=>{if(!ev.target.closest('#deDescBtn'))return;const ta=ov.querySelector('#deDesc');openDescEditor(ov.querySelector('#deName').value.trim()||'Drill description',ta.value,t=>{ta.value=t;ov.querySelector('#dePrev').innerHTML=descHtml(t)||'<div class="hint" style="margin:0">No description yet.</div>';ov.querySelector('#deDescBtn').textContent=t.trim()?'Edit description':'Write description';});});
   const commit=()=>{d.name=ov.querySelector('#deName').value.trim();d.cat=cat.value.trim();d.focus=foc.value.trim();d.sub=sub.value.trim();d.obj=ov.querySelector('#deObj').value.trim();d.desc=ov.querySelector('#deDesc').value.trim();};
   const save=()=>{commit();if(!d.name){ov.querySelector('#deName').focus();toast('Give the drill a name.');return false;}const dup=drillFind(d.name);if(dup&&dup.id!==d.id){toast('A drill with that name already exists. Merge them instead.');return false;}
     if(d.cat)taxEnsure(d.cat,d.focus,d.sub);if(isNew&&!drills().includes(d))drills().push(d);
@@ -1804,7 +1861,7 @@ function renderEditor0(){
   const t=ST.team,m=S.meta;
   E.innerHTML=`
   <div class="etabs">${[['library','Team'],['plan','Plan'],['reflect','Results']].map(([k,l])=>`<button class="${ET===k?'on':''}" onclick="ET='${k}';renderEditor()">${l}</button>`).join('')}</div>
-  <div class="etab-desc"><span>${ET==='library'?'Your team, saved once: season, brand, staff and roster. Drills and plays build themselves as you write plans.':ET==='plan'?'Write this practice. Type a drill or play name to search what you have used before, or create it on the spot; it is saved for every plan after this one.':'What happened, in your name: reps and grades by player group, session and player ratings, the diagrams drawn live, and your reflection.'}</span><button class="help-q" onclick="openTutorial(${ET==='library'?2:ET==='plan'?3:5})" title="How this tab works" aria-label="How this tab works">?</button></div>
+  <div class="etab-desc"><span>${ET==='library'?'Your team, saved once: season, brand, staff and roster. Drills and plays build themselves as you write plans.':ET==='plan'?'Build top to bottom. Add sections and drills here; write titles, notes, objectives and the key focus on the sheet to the right. Each step ticks off as the sheet fills in.':'What happened, in your name: reps and grades by player group, session and player ratings, the diagrams drawn live, and your reflection.'}</span><button class="help-q" onclick="openTutorial(${ET==='library'?2:ET==='plan'?3:5})" title="How this tab works" aria-label="How this tab works">?</button></div>
   <div class="etab" data-tab="library" ${ET==='library'?'':'hidden'}>
   ${!coach(ACTIVE)||!t.name?`<div class="start-here"><span class="micro">Start here</span>${!t.name?'1. Pick or create your team in the header dropdown (or load a team file below). ':'1. Team: '+esc(t.name)+'. '}${!coach(ACTIVE)?'2. Add the staff under Coaches and press <b>This is me</b> on your name. Everything you record is filed under it.':'2. You are '+esc(coachName(ACTIVE))+'.'}</div>`:''}
   ${(()=>{const v=viewSeason();const list=seasons().slice().sort((a,b)=>(b.start||'').localeCompare(a.start||''));return `<div class="season-row"><div class="sr-l"><span class="lbl" style="margin:0">Season</span><div class="sr-name">${esc(v?v.name:'')}${v&&v.status==='archived'?'<span class="sr-arch">archived</span>':''}</div><span class="hint" style="margin:0">${v?`${seasonPractices(v.id).length} practice${seasonPractices(v.id).length===1?'':'s'}${v.start?' · from '+esc(v.start):''}`:''}</span></div>
@@ -1866,7 +1923,7 @@ function renderEditor0(){
   ${seasonEditable()?'':`<div class="ro-note">${esc(viewSeason()?viewSeason().name:'')} is archived. Everything here is read only; switch to the active season from the season menu.</div>`}
   ${isHeadOrNone()?'':`<div class="ro-note">Read only. ${esc(coachName((headCoach()||{}).id))} builds the plan. Record your station's results in Results or Manage.</div>`}
   <details class="sec">
-    <summary><span class="chev">›</span><span class="name">Session</span><span class="meta">${esc(m.label)} #${esc(m.number)}</span></summary>
+    <summary><span class="chev">›</span><span class="ck ${m.label&&m.number&&m.date&&(m.title||'').trim()?'on':''}"></span><span class="name">Session</span><span class="meta">${esc(m.label)} #${esc(m.number)}${(m.title||'').trim()?'':' · no title'}</span></summary>
     <div class="body">
       <div class="g3">
         <div class="f"><label class="lbl">Label</label><input type="text" value="${esc(m.label)}" oninput="S.meta.label=this.value;up()"></div>
@@ -1875,10 +1932,8 @@ function renderEditor0(){
       </div>
       <div class="g2">
         <div class="f"><label class="lbl">Start time</label><input type="text" value="${esc(m.time)}" placeholder="10:00 AM" oninput="S.meta.time=this.value;up()"></div>
-        <div class="f" style="grid-column:span 2"><label class="lbl">Title</label><input type="text" value="${esc(m.title||'')}" placeholder="What this practice covers" oninput="S.meta.title=this.value;up();renderLib()"><div class="hint">Shows in the practice list, on the sheet and in Track.</div></div>
-
       </div>
-      <div class="f"><label class="lbl">Theme / question / quote / pillars</label><input type="text" value="${esc(m.focus)}" placeholder="15/15? · Awareness · Connection · Toughness" oninput="S.meta.focus=this.value;up()"><div class="hint">Shows as the banner under the practice title.</div></div>
+      <div class="f"><div class="hint" style="margin:0">Title and theme are written on the sheet, under the practice name. <button class="lk-btn" onclick="edFocus('meta.title')">Write the title</button></div></div>
       <div class="f" style="margin-top:14px;margin-bottom:0"><label class="lbl">Templates</label><div class="hint" style="margin:0">Start today's plan from a saved structure: blocks, drills, key focus and theme are copied in and the drills join your library. Results stay empty. Edit anything after. The <b>default</b> template is applied to every new practice automatically.</div>
         ${templatesHtml()}
         <button class="btn btn-ghost btn-sm" onclick="saveTemplate()" ${S.blocks.length?'':'disabled'}>Save this practice as a template</button></div>
@@ -1886,19 +1941,19 @@ function renderEditor0(){
   </details>
 
   <details class="sec">
-    <summary><span class="chev">›</span><span class="name">Key focus</span><span class="meta">${kfMeta()}</span></summary>
+    <summary><span class="chev">›</span><span class="ck ${(kf().text||'').trim()||kf().bullets.some(b=>b.trim())?'on':''}"></span><span class="name">Key focus</span><span class="meta">${kfMeta()}</span></summary>
     <div class="body">${kfBodyHtml()}</div>
   </details>
 
   <details class="sec">
-    <summary><span class="chev">›</span><span class="name">Blocks</span><span class="meta">${S.blocks.length} · ${total()} min</span></summary>
+    <summary><span class="chev">›</span><span class="ck ${S.blocks.length&&S.blocks.every(b=>(b.title||'').trim()&&b.lines.some(l=>(l.text||'').trim()))?'on':''}"></span><span class="name">Blocks</span><span class="meta">${S.blocks.length} · ${total()} min${(()=>{const n=S.blocks.filter(b=>!(b.title||'').trim()||!b.lines.some(l=>(l.text||'').trim())).length;return n?' · '+n+' to finish':'';})()}</span></summary>
     <div class="body" id="blocks">${S.blocks.map(blockEd).join('')}
-      <button class="btn btn-secondary" style="width:100%;justify-content:center" onclick="S.blocks.push({min:10,obj:'',title:'',note:'',cat:'',focus:'',lines:[]});up('practice',true)">+ Add block</button>
+      <button class="btn btn-secondary" style="width:100%;justify-content:center" onclick="S.blocks.push({min:10,obj:'',title:'',note:'',cat:'',focus:'',lines:[]});up('practice',true);jumpBlock(S.blocks.length-1)">+ Add block</button>
     </div>
   </details>
 
   <details class="sec">
-    <summary><span class="chev">›</span><span class="name">Play menu</span><span class="meta">${menu().length} on rail</span></summary>
+    <summary><span class="chev">›</span><span class="ck ${menu().length?'on':''}"></span><span class="name">Play menu</span><span class="meta">${menu().length?menu().length+' calls':'optional'}</span></summary>
     <div class="body">
       <div class="hint" style="margin-bottom:8px">The Play menu view of the sheet's right column. Starts empty each practice; add the calls you will run today, one per row, under their section. Type a play that is not in your playbook yet and it is created there.</div>
       <div id="menuList">${menuListHtml()}</div>
@@ -1954,25 +2009,20 @@ function taxEd(c,i){
 function blockEd(b,i){
   const n=S.blocks.length;
   return `<div class="blk">
-    <div class="head"><span class="idx">${String(i+1).padStart(2,'0')}</span><span class="ttl">${esc(b.title)||'Untitled block'}</span><span class="mins">${num(b.min)} min</span>
+    <div class="head"><span class="idx">${String(i+1).padStart(2,'0')}</span><button class="ttl" onclick="jumpBlock(${i})" title="Show on the sheet">${esc(b.title)||'<span class="hint" style="margin:0">Untitled · name it on the sheet</span>'}</button><label class="mins"><input type="number" min="0" value="${num(b.min)}" oninput="S.blocks[${i}].min=this.value;up()" aria-label="Minutes"> min</label>
       <button class="btn btn-ghost btn-sm" ${i===0?'disabled':''} onclick="mv(${i},-1)" title="Move up">↑</button>
       <button class="btn btn-ghost btn-sm" ${i===n-1?'disabled':''} onclick="mv(${i},1)" title="Move down">↓</button>
       <button class="btn btn-ghost btn-sm btn-danger" onclick="S.blocks.splice(${i},1);up('practice',true)" title="Delete block">✕</button></div>
     <div class="inner">
-      <div class="row" style="margin-bottom:8px">
-        <div style="width:72px"><label class="lbl">Min</label><input type="number" min="0" value="${num(b.min)}" oninput="S.blocks[${i}].min=this.value;up()"></div>
-      </div>
-      <div class="f" style="margin-bottom:8px"><label class="lbl">Title</label><input type="text" value="${esc(b.title)}" oninput="S.blocks[${i}].title=this.value;up()"></div>
       <div class="g2" style="margin-bottom:8px">
         <div><label class="lbl">Category</label><div class="cb"><input type="text" data-cb="cat|${i}" value="${esc(b.cat)}" placeholder="Defense, Offense, Film…"></div></div>
         <div><label class="lbl">Focus</label><div class="cb"><input type="text" data-cb="focus|${i}" value="${esc(b.focus)}" placeholder="${b.cat?'PNR coverage, Closeouts…':'Category first'}" ${b.cat?'':'disabled'}></div></div>
       </div>
-      <div class="f" style="margin-bottom:0"><label class="lbl">Side note</label><input type="text" value="${esc(b.note)}" placeholder="Who's on offense, constraints, shot clock" oninput="S.blocks[${i}].note=this.value;up()"></div>
+      <div class="hint" style="margin:0 0 2px">Title and side note are written on the sheet; objectives on its Objectives tab. <button class="lk-btn" onclick="jumpBlock(${i})">Show block</button></div>
       <div class="lines-hd"><span class="lbl" style="margin:0">Drills</span><span class="hint" style="margin:0">${b.lines.length}</span></div>
       <div class="lines">${b.lines.map((l,j)=>`<div class="ln">
         <div class="ln-main"><button class="ln-name" onclick="drillEditFromLine(${i},${j})" title="Open this drill">${esc(l.text)||'<span class="hint" style="margin:0">Untitled drill</span>'}${drillHasMedia(l)?'<span class="dm">◉</span>':''}</button><button class="ln-x" onclick="S.blocks[${i}].lines.splice(${j},1);up('practice',true)" title="Remove drill">✕</button></div>
-        <div class="ln-meta two">
-          <label class="ln-f"><input type="text" value="${esc(l.obj||'')}" placeholder="Objective" aria-label="Objective" oninput="S.blocks[${i}].lines[${j}].obj=this.value;drillSync(${i},${j});up()" onblur="persist('settings')"></label>
+        <div class="ln-meta">
           <button class="grp-btn ${(l.players||[]).length?'on':''}" onclick="openGroupPicker(${i},${j})">${(l.players||[]).length?`<span class="grp-avs">${(l.players||[]).slice(0,6).map(id=>headshotHtml(id,'xs')).join('')}</span><span>${esc(groupLabel(l))}</span>`:'<span class="grp-ph">Player group · whole team</span>'}</button>
         </div></div>`).join('')}</div>
       <div class="ln-addrow"><div class="cb"><input type="text" data-cb="drillpick|${i}" placeholder="${drills().length?'Add a drill from your library':'Search or create a drill'}"></div><button class="btn btn-secondary btn-sm" onclick="drillNewForBlock(${i})">New drill</button></div>
@@ -2097,38 +2147,57 @@ function total(){return S?S.blocks.reduce((a,b)=>a+num(b.min),0):0;}
 /* ── Sheet ─────────────────────────────────────────────── */
 function court(){return `<svg viewBox="0 0 500 470" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g fill="none" stroke="#333" stroke-width="2"><rect x="1" y="1" width="498" height="468"/><rect x="170" y="1" width="160" height="190"/><rect x="190" y="1" width="120" height="190"/><circle cx="250" cy="191" r="60"/><path d="M250 131 a60 60 0 0 1 0 120" stroke-dasharray="6 6"/><path d="M30 1 v120 a220 220 0 0 0 440 0 V1"/><path d="M210 40 a40 40 0 0 0 80 0"/><line x1="246" y1="40" x2="254" y2="40"/><path d="M190 469 a60 60 0 0 1 120 0"/></g><circle cx="250" cy="48" r="7.5" fill="none" stroke="#333" stroke-width="2"/></svg>`;}
 function fmtDate(d){if(!d)return '';const [y,m,dd]=d.split('-').map(Number);if(!y)return d;return new Date(y,m-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});}
-function renderSheet(){if(S)syncTags(S);
+function editorRefresh(){const open={},po={},sc=document.getElementById('editor').scrollTop;document.querySelectorAll('.sec').forEach(d=>open[d.querySelector('summary .name').textContent]=d.open);document.querySelectorAll('.rt-player').forEach(d=>po[d.dataset.id]=d.open);renderEditor();document.querySelectorAll('.sec').forEach(d=>{const k=d.querySelector('summary .name').textContent;if(k in open)d.open=open[k];});document.querySelectorAll('.rt-player').forEach(d=>{if(po[d.dataset.id])d.open=true;});document.getElementById('editor').scrollTop=sc;}
+// In-place editing on the sheet (Build mode). Free text lives on the sheet; the left column adds and navigates.
+function edOn(){return !!S&&document.getElementById('app').dataset.mode==='build'&&seasonEditable()&&isHeadOrNone();}
+function edHtml(tag,cls,path,val,ph){return `<${tag} class="${cls} sh-ed" contenteditable="plaintext-only" spellcheck="false" data-ed="${path}" data-ph="${esc(ph)}">${esc(val||'')}</${tag}>`;}
+function edSet(path,val){const p=path.split('.');if(p[0]==='kf'){const k=kf();if(p[1]==='text')k.text=val;else k.bullets[+p[2]]=val;return;}let o=S;for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=val;if(p[0]==='blocks'&&p[2]==='lines')drillSync(+p[1],+p[3]);}
+let ED_T=null;
+function edFlush(path){clearTimeout(ED_T);ED_T=null;persist('practice');if(path&&/\.lines\./.test(path))persist('settings');editorRefresh();renderLib();}
+function edFocus(path){setTimeout(()=>{const el=document.querySelector(`#sheet [data-ed="${path}"]`);if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.focus();try{const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);}catch(e){}},0);}
+function jumpBlock(i){if(RV!=='blocks')setRailView('blocks');const el=document.querySelector('#sheet .sh-block[data-bi="'+i+'"]');if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1400);if(edOn()&&!(S.blocks[i].title||'').trim())edFocus('blocks.'+i+'.title');}
+function edBind(sh){
+  sh.addEventListener('input',e=>{const el=e.target.closest&&e.target.closest('[data-ed]');if(!el)return;let v=el.innerText.replace(/\n+$/,'');if(!v.trim()){v='';if(el.innerHTML)el.innerHTML='';}edSet(el.dataset.ed,v.replace(/\n/g,' '));clearTimeout(ED_T);ED_T=setTimeout(()=>edFlush(el.dataset.ed),500);});
+  sh.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('[data-ed]');if(!el)return;const p=el.dataset.ed;
+    if(e.key==='Enter'){e.preventDefault();if(/^kf\.bullets\.\d+$/.test(p)){const i=+p.split('.')[2];kf().bullets.splice(i+1,0,'');up('practice',true);edFocus('kf.bullets.'+(i+1));}else el.blur();return;}
+    if(e.key==='Backspace'&&/^kf\.bullets\.\d+$/.test(p)&&!el.innerText.trim()){e.preventDefault();const i=+p.split('.')[2];kf().bullets.splice(i,1);up('practice',true);if(i>0)edFocus('kf.bullets.'+(i-1));return;}
+    if(e.key==='Escape')el.blur();});
+  sh.addEventListener('focusout',e=>{const el=e.target.closest&&e.target.closest('[data-ed]');if(!el)return;if(ED_T)edFlush(el.dataset.ed);});
+  sh.addEventListener('paste',e=>{const el=e.target.closest&&e.target.closest('[data-ed]');if(!el)return;e.preventDefault();const t=(e.clipboardData.getData('text/plain')||'').replace(/\s*\n+\s*/g,' ');document.execCommand('insertText',false,t);});
+}
+function renderSheet(){if(S)syncTags(S);const ed=edOn();
   const t=ST.team;document.documentElement.style.setProperty('--team',t.accent||'#E85D2C');document.documentElement.style.setProperty('--team-ink',t.ink||'#ECECEC');
   const sh=document.getElementById('sheet');if(!S){sh.innerHTML='';return;}
   const m=S.meta;let run=0;
   const mg=document.getElementById('app').dataset.mode==='manage';const LV=S.live||{};const AD=aggDrills(S);const head=isHead();
   const blocks=S.blocks.map((b,bi)=>{const am=mg?actualMin(S,bi):num(b.min);run+=am;
-    const lines=b.lines.map((l,j)=>!(l.text||'').trim()?'':`<li>${mg?`<span class="chk ${AD[bi+':'+j]?'on':''} ${AD[bi+':'+j]&&!my().drills[bi+':'+j]?'other':''}" data-bi="${bi}" data-j="${j}" role="checkbox" aria-checked="${AD[bi+':'+j]?'true':'false'}" title="${AD[bi+':'+j]?'Ran by '+AD[bi+':'+j].map(coachName).join(', '):'Mark as run'}"></span>`:''}${mg?refLinkHtml(drillRefs(l),l.text,`data-ref-drill="${bi}:${j}"`,'lk'):esc(l.text)}${l.tag?`<span class="tag">${esc(l.tag)}</span>`:''}</li>`).join('');
+    const lines=b.lines.map((l,j)=>!(l.text||'').trim()?(ed?'<li class="ln-empty">Untitled drill: pick or create it in the left column</li>':''):`<li>${mg?`<span class="chk ${AD[bi+':'+j]?'on':''} ${AD[bi+':'+j]&&!my().drills[bi+':'+j]?'other':''}" data-bi="${bi}" data-j="${j}" role="checkbox" aria-checked="${AD[bi+':'+j]?'true':'false'}" title="${AD[bi+':'+j]?'Ran by '+AD[bi+':'+j].map(coachName).join(', '):'Mark as run'}"></span>`:''}${mg?refLinkHtml(drillRefs(l),l.text,`data-ref-drill="${bi}:${j}"`,'lk'):esc(l.text)}${l.tag?`<span class="tag">${esc(l.tag)}</span>`:''}</li>`).join('');
     const cf=[b.cat,b.focus].filter(Boolean).join(' · ');
     const done=S.live&&S.live.done&&S.live.done[bi];
     const adj=mg&&am!==num(b.min);
     return `<div class="sh-block ${done?'done':''}" data-bi="${bi}"><div class="tt">${run}</div><div class="dt ${mg&&head?'tap':''} ${adj?'adj':''}" data-bi="${bi}" ${mg&&head?'title="Tap to set actual minutes"':''}>${am}${adj?`<div class="pl">plan ${num(b.min)}</div>`:''}</div>
-      <div><div class="bt">${esc(b.title)}</div>${cf?`<div class="cf">${esc(cf)}</div>`:''}${b.note?`<div class="note">${esc(b.note)}</div>`:''}${lines?`<ul>${lines}</ul>`:''}</div></div>`;}).join('');
+      <div>${ed?edHtml('div','bt','blocks.'+bi+'.title',b.title,'Block title'):`<div class="bt">${esc(b.title)}</div>`}${cf?`<div class="cf">${esc(cf)}</div>`:''}${ed?edHtml('div','note','blocks.'+bi+'.note',b.note,'Side note: who is on offense, constraints, shot clock'):(b.note?`<div class="note">${esc(b.note)}</div>`:'')}${lines?`<ul>${lines}</ul>`:''}</div></div>`;}).join('');
   const railHtml=railsView().map(sec=>`<div class="rail"><div class="rt">${esc(sec.name)||'&nbsp;'}${mg&&sec.plays.length?`<button class="rt-ex" data-sec="${esc(sec.name)}" title="Reps and grades for ${esc(sec.name)}" aria-label="Reps and grades for ${esc(sec.name)}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 12V7M8 12V4M13 12V9"/><path d="M2 13.5h12"/></svg></button>`:''}</div><div class="rc">${sec.plays.map(p=>{const pl=playsAll().find(x=>x.id===p.id);const badge=callBadge(my().calls[p.id]);return mg&&pl?`<span class="call-line lk" data-ref-play="${p.id}" title="Open ${esc(p.name)}">${esc(p.name)}${badge}</span>`:`<span class="call-line">${esc(p.name)}${badge}</span>`;}).join('')}</div></div>`).join('');
   const initial=(t.name||'L').trim().charAt(0).toUpperCase();
   sh.innerHTML=`
     <div class="sh-head">
       <div class="sh-logo">${t.logo?`<img src="${t.logo}" alt="">`:`<div class="mono-mark">${esc(initial)}</div>`}</div>
-      <div><div class="sh-team">${esc(t.name)}</div><div class="sh-title">${esc(m.label)} <span class="num">#${esc(m.number)}</span></div>${m.title?`<div class="sh-sub">${esc(m.title)}</div>`:''}</div>
+      <div><div class="sh-team">${esc(t.name)}</div><div class="sh-title">${esc(m.label)} <span class="num">#${esc(m.number)}</span></div>${ed?edHtml('div','sh-sub','meta.title',m.title,'What this practice covers'):(m.title?`<div class="sh-sub">${esc(m.title)}</div>`:'')}</div>
       <div class="sh-date"><div class="d">${esc(fmtDate(m.date))}</div><div class="t">${esc(m.time)||''}${m.time?' · ':''}${total()} min total</div></div>
     </div>
-    ${m.focus?`<div class="sh-focus">${esc(m.focus)}</div>`:''}
+    ${ed?edHtml('div','sh-focus','meta.focus',m.focus,'Theme, question, quote or pillars'):(m.focus?`<div class="sh-focus">${esc(m.focus)}</div>`:'')}
     ${railHeadHtml()}
     <div class="sh-grid" data-rv="${RV}">
       <div class="sh-plan" ${RV==='blocks'?'':'hidden'}>
         <div class="sh-colhead"><span>Total</span><span>Drill</span><span>Block</span></div>
         ${blocks}
         <div class="sh-total"><span>${mg&&Object.keys(LV.actual||{}).length?'Actual time':'Planned time'}</span><b>${mg?S.blocks.reduce((a,b,i)=>a+actualMin(S,i),0):total()} min</b></div>
-    ${(kf().text||kf().bullets.some(b=>b.trim())||(mg&&kf().clips.length))?`<div class="sh-kf"><div class="kf-h">Key focus</div>${kf().text?`<div class="kf-t">${esc(kf().text)}</div>`:''}${kf().bullets.filter(b=>b.trim()).length?`<ul>${kf().bullets.filter(b=>b.trim()).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}${mg&&kf().clips.length?`<div class="kf-clips">${kf().clips.map((c,i)=>`<span class="lk kf-clip" data-clip="${i}">▶ ${esc(c.title||'Clip')}</span>`).join('')}</div>`:''}</div>`:''}
+    ${(ed||kf().text||kf().bullets.some(b=>b.trim())||(mg&&kf().clips.length))?`<div class="sh-kf"><div class="kf-h">Key focus</div>${ed?edHtml('div','kf-t','kf.text',kf().text,'The one thing this practice is about'):(kf().text?`<div class="kf-t">${esc(kf().text)}</div>`:'')}${ed?(kf().bullets.length?`<ul>${kf().bullets.map((b,i)=>`<li>${edHtml('span','kf-b','kf.bullets.'+i,b,'Teaching point')}</li>`).join('')}</ul>`:''):(kf().bullets.filter(b=>b.trim()).length?`<ul>${kf().bullets.filter(b=>b.trim()).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:'')}${mg&&kf().clips.length?`<div class="kf-clips">${kf().clips.map((c,i)=>`<span class="lk kf-clip" data-clip="${i}">▶ ${esc(c.title||'Clip')}</span>`).join('')}</div>`:''}</div>`:''}
       </div>
       ${RV==='blocks'?'':`<div class="sh-rail cols">${RV==='plays'?(railHtml||'<div class="rail-empty">Nothing on the play menu for this practice. Add calls in Plan › Play menu.</div>'):RV==='players'?playersRailHtml(mg):objRailHtml(mg)}</div>`}
     </div>
     <div class="sh-foot"></div>`;
+  if(!sh.dataset.edBound){sh.dataset.edBound='1';edBind(sh);}
   sh.querySelectorAll('.sh-block').forEach(el=>el.addEventListener('click',e=>{if(document.getElementById('app').dataset.mode!=='manage')return;if(e.target.closest('.call-line,.chk,.dt.tap,.lk,.sh-rh'))return;if(isHead())liveToggle(+el.dataset.bi);}));
   sh.querySelectorAll('.chk').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();drillToggle(+el.dataset.bi,+el.dataset.j);}));
   sh.querySelectorAll('.kf-clip').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();playClip(+el.dataset.clip);}));
@@ -2516,7 +2585,7 @@ async function deliver(filename,data,mime){try{const dl=window.claude&&window.cl
 
 /* ── Glue ──────────────────────────────────────────────── */
 function renderAll(rebuild){renderLib();renderSheet();renderLive();if(rebuild)renderEditor();if(document.getElementById('app').dataset.mode==='track')renderTracker();}
-function up(kind,rebuild){persist(kind==='settings'?'settings':'practice');renderSheet();if(rebuild){const open={},po={},sc=document.getElementById('editor').scrollTop;document.querySelectorAll('.sec').forEach(d=>open[d.querySelector('summary .name').textContent]=d.open);document.querySelectorAll('.rt-player').forEach(d=>po[d.dataset.id]=d.open);renderEditor();document.querySelectorAll('.sec').forEach(d=>{const k=d.querySelector('summary .name').textContent;if(k in open)d.open=open[k];});document.querySelectorAll('.rt-player').forEach(d=>{if(po[d.dataset.id])d.open=true;});document.getElementById('editor').scrollTop=sc;}
+function up(kind,rebuild){persist(kind==='settings'?'settings':'practice');renderSheet();if(rebuild)editorRefresh();
   else{const sp=ratingPct(my().ratings.session);const metas={'Team brand':ST.team.name||'no team','Team file':`${drills().length} drills · ${playsAll().length} plays`,'Roster':`${ST.roster.length} players${rosterSecs().length?' · '+rosterSecs().length+' sections':''}`,'Session':`${S.meta.label} #${S.meta.number}`,'Blocks':`${S.blocks.length} · ${total()} min`,'Play menu':`${menu().length} on rail`,'Play execution':`${Object.values(my().calls).filter(c=>callTotal(c)).length} tallied · ${coachName(coachId())}`,'Ratings':(sp!==null?'session '+sp+'%':'session not rated')+' · '+my().ratings.rated.length+' players','Key focus':kfMeta(),'Court diagrams':(()=>{const C=courtState();const n=C.slots.filter(x=>x.strokes.length||Object.keys(x.pucks||{}).length).length;return n?`${n} of ${C.count} drawn`:`${C.count} blank`;})(),'Coaches':`${coaches().length} · you are ${coachName(coachId())}`};
     document.querySelectorAll('.sec').forEach(d=>{const k=d.querySelector('summary .name').textContent;const el=d.querySelector('summary .meta');if(el&&metas[k]!==undefined)el.textContent=metas[k];});
     document.querySelectorAll('.blk').forEach((el,i)=>{const b=S.blocks[i];if(!b)return;el.querySelector('.ttl').textContent=b.title||'Untitled block';el.querySelector('.mins').textContent=num(b.min)+' min';});}
@@ -2525,10 +2594,10 @@ function up(kind,rebuild){persist(kind==='settings'?'settings':'practice');rende
 function kf(){if(!S.keyFocus)S.keyFocus={text:'',bullets:[],clips:[]};return S.keyFocus;}
 function kfMeta(){const k=kf();const parts=[];if(k.text)parts.push('set');if(k.bullets.length)parts.push(k.bullets.length+' point'+(k.bullets.length===1?'':'s'));if(k.clips.length)parts.push(k.clips.length+' clip'+(k.clips.length===1?'':'s'));return parts.join(' · ')||'empty';}
 function kfBodyHtml(){const k=kf();return `
-  <div class="f"><label class="lbl">Focus</label><textarea placeholder="The one thing this practice is about" oninput="kf().text=this.value;up()">${esc(k.text)}</textarea></div>
+  <div class="hint" style="margin-bottom:8px">The focus and its points are written on the sheet, in the Key focus box under the blocks. Add points here; Enter on the sheet adds the next one. <button class="lk-btn" onclick="edFocus('kf.text')">Write the focus</button></div>
   <div class="lines-hd" style="margin-top:4px"><span class="lbl" style="margin:0">Points</span><span class="hint" style="margin:0">${k.bullets.length}</span></div>
-  <div class="lines">${k.bullets.map((b,i)=>`<div class="ln" style="padding:6px 0"><div class="ln-main"><span class="kf-dot"></span><input class="ln-desc" type="text" value="${esc(b)}" placeholder="Teaching point" oninput="kf().bullets[${i}]=this.value;up()" onkeydown="if(event.key==='Enter'){kf().bullets.splice(${i}+1,0,'');up('practice',true);setTimeout(()=>{const n=document.querySelectorAll('.kf-dot')[${i}+1];if(n)n.nextElementSibling.focus();},0);}"><button class="ln-x" onclick="kf().bullets.splice(${i},1);up('practice',true)" title="Remove">✕</button></div></div>`).join('')}</div>
-  <button class="ln-add" onclick="kf().bullets.push('');up('practice',true);setTimeout(()=>{const n=[...document.querySelectorAll('.kf-dot')].pop();if(n)n.nextElementSibling.focus();},0)">+ Add point</button>
+  <div class="lines">${k.bullets.map((b,i)=>`<div class="ln" style="padding:6px 0"><div class="ln-main"><button class="ln-name" onclick="edFocus('kf.bullets.${i}')" title="Write on the sheet"><span class="kf-dot"></span>${b.trim()?esc(b):'<span class="hint" style="margin:0">Teaching point · write it on the sheet</span>'}</button><button class="ln-x" onclick="kf().bullets.splice(${i},1);up('practice',true)" title="Remove">✕</button></div></div>`).join('')}</div>
+  <button class="ln-add" onclick="kf().bullets.push('');up('practice',true);edFocus('kf.bullets.'+(kf().bullets.length-1))">+ Add point</button>
   <div class="lines-hd" style="margin-top:14px"><span class="lbl" style="margin:0">Video clips</span><span class="hint" style="margin:0">${k.clips.length}</span></div>
   <div class="clips">${k.clips.map((c,i)=>`<div class="clip"><span class="clip-ic">${c.kind==='file'?'▶':'↗'}</span><input class="pn" type="text" value="${esc(c.title)}" placeholder="Clip title" oninput="kf().clips[${i}].title=this.value;up()"><span class="hint clip-where">${c.kind==='file'?'in backup folder':'link'}</span><button class="btn btn-ghost btn-sm" onclick="playClip(${i})">Open</button><button class="ln-x" style="opacity:1" onclick="removeClip(${i})" title="Remove">✕</button></div>`).join('')}</div>
   <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><label class="btn btn-secondary btn-sm">Add clip from this device<input type="file" accept="video/*" style="display:none" onchange="addClipFile(this)"></label><button class="btn btn-ghost btn-sm" onclick="addClipLink()">Add a Drive link</button></div>
@@ -2762,8 +2831,8 @@ function openCourt(ref,target){const C=courtState();CT.hist=[];CT.pend=null;if(r
   const _Less=ov.querySelector('#ctLess');if(_Less)_Less.addEventListener('click',async()=>{if(C.count<=1)return;const last=C.slots[C.count-1];if(last.strokes.length&&!await ask(`Remove diagram ${C.count}? Its markup is deleted.`,'Remove'))return;C.count--;C.slots.length=C.count;if(C.active>=C.count)C.active=C.count-1;CT.ref=null;pers();ov.remove();openCourt();});
   ov.querySelector('#ctClose').addEventListener('click',()=>{diagStop(ov);ov.remove();window.removeEventListener('resize',size);const t=CT.target;CT.target=null;if(t&&CT.targetBack){const f=CT.targetBack;CT.targetBack=null;f();}else renderLive();});
   const pb=ov.querySelector('#ctPlay');if(pb)pb.addEventListener('click',()=>{if(ANIM&&!ANIM.done)diagStop(ov);else diagPlay(ov);});
-  const db=ov.querySelector('#ctDesc');if(db)db.addEventListener('click',()=>{CT.descOpen=!CT.descOpen;const pnl=ov.querySelector('#courtDesc');if(pnl)pnl.classList.toggle('off',!CT.descOpen);db.classList.toggle('on',CT.descOpen);db.textContent=CT.descOpen?'Hide description':'Description';if(CT.descOpen){const ta=ov.querySelector('#ctDescText');if(ta)ta.focus();}requestAnimationFrame(size);});
-  const dt=ov.querySelector('#ctDescText');if(dt){let tm;dt.addEventListener('input',()=>{const e=refEntity();if(!e)return;e.desc=dt.value;clearTimeout(tm);tm=setTimeout(()=>persist('settings'),600);});}
+  const db=ov.querySelector('#ctDesc');if(db)db.addEventListener('click',()=>{CT.descOpen=!CT.descOpen;const pnl=ov.querySelector('#courtDesc');if(pnl)pnl.classList.toggle('off',!CT.descOpen);db.classList.toggle('on',CT.descOpen);db.textContent=CT.descOpen?'Hide description':'Description';requestAnimationFrame(size);});
+  ov.addEventListener('click',ev=>{if(!ev.target.closest('#ctDescEdit'))return;const e=refEntity();if(!e)return;openDescEditor((CT.ref&&CT.ref.title)||e.name||'Description',e.desc||'',t=>{e.desc=t;persist('settings');const pnl=ov.querySelector('#courtDesc');if(pnl){const w=document.createElement('div');w.innerHTML=refDescHtml();pnl.replaceWith(w.firstElementChild);}requestAnimationFrame(size);});});
   const hb=ov.querySelector('#ctHide');if(hb)hb.addEventListener('click',()=>{CT.hideRef=!CT.hideRef;ov.querySelector('#courtDiag').classList.toggle('off',CT.hideRef);hb.textContent=CT.hideRef?'Show diagram':'Hide diagram';});
   const bb=ov.querySelector('#ctBlank');if(bb)bb.addEventListener('click',()=>{diagStop(ov);ov.remove();openCourt(null);});
   window.addEventListener('resize',size);requestAnimationFrame(size);}
@@ -2848,7 +2917,7 @@ function drillStaticSvg(l){const d=drillOf(l);const m=d&&d.media||{};const court
 function blockPagesHtml(){const t=ST.team;const m=S.meta;const initial=(t.name||'L').trim().charAt(0).toUpperCase();let run=0;
   return S.blocks.map((b,bi)=>{const start=run;run+=num(b.min);const lines=b.lines.filter(l=>(l.text||'').trim());if(!lines.length)return null;const cf=[b.cat,b.focus].filter(Boolean).join(' · ');
     const rows=lines.map((l,j)=>{const d=drillOf(l);const svg=drillStaticSvg(l);const desc=(d&&d.desc||'').trim();
-      return `<div class="pb-row"><div class="pb-dg">${svg||'<div class="pb-nodg">No diagram</div>'}</div><div class="pb-tx"><div class="pb-dn">${esc(l.text)}${l.sub?`<span class="pb-sub">${esc(l.sub)}</span>`:''}</div>${l.obj?`<div class="pb-obj">${esc(l.obj)}</div>`:''}${desc?`<div class="pb-desc">${esc(desc)}</div>`:'<div class="pb-desc pb-none">No description yet.</div>'}</div></div>`;}).join('');
+      return `<div class="pb-row"><div class="pb-dg">${svg||'<div class="pb-nodg">No diagram</div>'}</div><div class="pb-tx"><div class="pb-dn">${esc(l.text)}${l.sub?`<span class="pb-sub">${esc(l.sub)}</span>`:''}</div>${l.obj?`<div class="pb-obj">${esc(l.obj)}</div>`:''}${desc?`<div class="pb-desc">${descHtml(desc)||esc(desc)}</div>`:'<div class="pb-desc pb-none">No description yet.</div>'}</div></div>`;}).join('');
     return `<div class="pdf-block"><div class="pb-head"><div class="sh-logo">${t.logo?`<img src="${t.logo}" alt="">`:`<div class="mono-mark">${esc(initial)}</div>`}</div><div><div class="sh-team">${esc(t.name)}</div><div class="pb-ptitle">${esc(m.label)} #${esc(m.number)}${m.title?' · '+esc(m.title):''}</div></div><div class="sh-date"><div class="d">${esc(fmtDate(m.date))}</div><div class="t">Block ${bi+1} of ${S.blocks.length}</div></div></div>
       <div class="pb-title"><span class="pb-min">${start}–${run}</span><div><div class="pb-bt">${esc(b.title)}<span class="pb-dur">${num(b.min)} min</span></div>${cf?`<div class="pb-cf">${esc(cf)}</div>`:''}${b.note?`<div class="pb-note">${esc(b.note)}</div>`:''}</div></div>
       ${rows}</div>`;}).filter(Boolean);}
@@ -2865,7 +2934,7 @@ async function printSheet(kind){if(PDF_BUSY)return;const app=document.getElement
       const secs=[['Next up',trackNext(cur,prev,all)],['Time',trackTime(cur,prev)],['Results',trackResults(cur,prev)]];
       secs.forEach(([title,html],k)=>{const d=document.createElement('div');d.className='tracker rp';d.style.display='block';d.innerHTML=(k===0?head:'')+`<section class="rp-sec"><div class="rp-title">${title}</div>${html}</section>`;stage.appendChild(d);parts.push(d);});
       filename=`practice-report-${cur[0].meta.date||''}-to-${cur[cur.length-1].meta.date||''}.pdf`;}
-    else{const rv0=RV;RV='blocks';renderSheet();const clone=document.getElementById('sheet').cloneNode(true);RV=rv0;renderSheet();clone.id='';clone.style.removeProperty('--scale');stage.appendChild(clone);parts.push(clone);
+    else{const rv0=RV;RV='blocks';renderSheet();const clone=document.getElementById('sheet').cloneNode(true);RV=rv0;renderSheet();clone.id='';clone.style.removeProperty('--scale');clone.querySelectorAll('[contenteditable]').forEach(el=>{el.removeAttribute('contenteditable');if(!el.textContent.trim())el.remove();});clone.querySelectorAll('.ln-empty').forEach(el=>el.remove());clone.querySelectorAll('li').forEach(li=>{if(!li.textContent.trim())li.remove();});clone.querySelectorAll('ul').forEach(ul=>{if(!ul.children.length)ul.remove();});clone.querySelectorAll('.sh-kf').forEach(el=>{if(!el.textContent.replace(/Key focus/,'').trim())el.remove();});stage.appendChild(clone);parts.push(clone);
       blockPagesHtml().forEach(h=>{const d=document.createElement('div');d.innerHTML=h;const el=d.firstElementChild;stage.appendChild(el);parts.push(el);});
       // paginate: a block whose rows run past one page continues on a new page, never cutting a row
       const PAGE=11*96;for(let i=0;i<parts.length;i++){const el=parts[i];if(!el.classList||!el.classList.contains('pdf-block'))continue;let guard=0;
