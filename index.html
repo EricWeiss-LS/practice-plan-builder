@@ -2852,6 +2852,7 @@ function blockPagesHtml(){const t=ST.team;const m=S.meta;const initial=(t.name||
     return `<div class="pdf-block"><div class="pb-head"><div class="sh-logo">${t.logo?`<img src="${t.logo}" alt="">`:`<div class="mono-mark">${esc(initial)}</div>`}</div><div><div class="sh-team">${esc(t.name)}</div><div class="pb-ptitle">${esc(m.label)} #${esc(m.number)}${m.title?' · '+esc(m.title):''}</div></div><div class="sh-date"><div class="d">${esc(fmtDate(m.date))}</div><div class="t">Block ${bi+1} of ${S.blocks.length}</div></div></div>
       <div class="pb-title"><span class="pb-min">${start}–${run}</span><div><div class="pb-bt">${esc(b.title)}<span class="pb-dur">${num(b.min)} min</span></div>${cf?`<div class="pb-cf">${esc(cf)}</div>`:''}${b.note?`<div class="pb-note">${esc(b.note)}</div>`:''}</div></div>
       ${rows}</div>`;}).filter(Boolean);}
+function blankCanvas(ctx,w,h){try{const d=ctx.getImageData(0,0,w,h).data;let n=0,t=0;for(let i=0;i<d.length;i+=16){t++;if(Math.abs(d[i]-11)+Math.abs(d[i+1]-13)+Math.abs(d[i+2]-16)>24)n++;}return n<t*0.001;}catch(e){return false;}}
 async function printSheet(kind){if(PDF_BUSY)return;const app=document.getElementById('app');const mode=kind==='report'?'track':kind==='plan'?'build':app.dataset.mode;
   if(!window.html2canvas||!window.jspdf){toast('PDF engine still loading. Try again in a moment.');return;}
   PDF_BUSY=true;toast('Building PDF…');
@@ -2875,8 +2876,10 @@ async function printSheet(kind){if(PDF_BUSY)return;const app=document.getElement
     const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'pt',format:'letter',orientation:'portrait'});const PW=612,PH=792;let first=true;
     for(const el of parts){const canvas=await html2canvas(el,{scale:2,backgroundColor:'#0B0D10',useCORS:true,logging:false});
       const ratio=PW/canvas.width;const pageH=Math.floor(PH/ratio);let y=0;
-      while(y<canvas.height){if(!first)pdf.addPage();first=false;const h=Math.min(pageH,canvas.height-y);const c=document.createElement('canvas');c.width=canvas.width;c.height=h;const ctx=c.getContext('2d');ctx.fillStyle='#0B0D10';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
-        pdf.setFillColor(11,13,16);pdf.rect(0,0,PW,PH,'F');pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,PW,h*ratio);y+=h;}}
+      while(y<canvas.height){const h=Math.min(pageH,canvas.height-y);const c=document.createElement('canvas');c.width=canvas.width;c.height=h;const ctx=c.getContext('2d');ctx.fillStyle='#0B0D10';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
+        // a trailing slice that is only background (the sheet's bottom padding running a few px past the page) is not a page
+        if(y>0&&h<pageH*0.2&&blankCanvas(ctx,c.width,h)){break;}
+        if(!first)pdf.addPage();first=false;pdf.setFillColor(11,13,16);pdf.rect(0,0,PW,PH,'F');pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,PW,h*ratio);y+=h;}}
     stage.remove();const blob=pdf.output('blob');await deliver(filename,blob,'application/pdf');}
   catch(e){toast('PDF failed: '+(e&&e.message?e.message:'error'));}
   finally{PDF_BUSY=false;document.querySelectorAll('.pdfstage').forEach(x=>x.remove());}}
