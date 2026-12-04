@@ -143,7 +143,7 @@ input.mono,textarea.mono{font-family:var(--font-mono);font-size:12px}
 .ln-name .dm{color:var(--team);font-size:9px}
 .ln-addrow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:10px 0 2px;border-top:1px solid var(--border-soft-color)}
 .ln-addrow input{border-style:dashed;padding:6px 9px;font-size:13px}
-.ln-meta .grp-btn{margin:0;height:100%}
+.ln-meta .grp-btn{margin:0;height:100%;grid-column:1 / -1}
 .ln-imp{color:var(--ink-faint)}
 .ln:hover .ln-imp,.ln-imp:focus-visible{color:var(--ink-dim)}
 .ln .ln-desc{background:transparent;border:1px solid transparent;padding:6px 8px;margin-left:-8px;font-size:14px;color:var(--ink)}
@@ -1126,6 +1126,24 @@ a.lk,a.lk-btn{color:inherit}
 .headshot.sm img{width:100%;height:100%;object-fit:cover}
 .rs-sel{font-size:11px;padding:2px 4px;max-width:120px}
 .rail .dm{color:var(--team);margin-left:4px;font-size:9px}
+
+/* print: black on white */
+.pdfstage{--bg:#fff;--bg-2:#f6f6f6;--bg-3:#f0f0f0;--ink:#000;--ink-dim:#222;--ink-faint:#666;--border-color:#bbb;--border-soft-color:#ddd;--border-hi-color:#999;--team:#000;--accent:#000;background:#fff;color:#000}
+.pdfstage .sheet,.pdfstage .pdf-block,.pdfstage .rp{--team:#000;background:#fff;color:#000}
+.pdfstage .sh-logo .mono-mark{background:#000;color:#fff}
+.pdfstage .rail .rc .call-line i{color:#000;background:#fff;border:1px solid #000}
+.pdfstage .sh-block.current{box-shadow:none;background:none}
+.pdfstage .sh-focus,.pdfstage .sh-kf{background:#fff}
+.pdf-list .pb-row{display:block;padding:0;border-bottom:none}
+.pdf-list .pb-row.pb-sechead{padding:14px 0 4px;border-bottom:1px solid #000}
+.pdf-list .pb-row.pb-sechead:first-of-type{padding-top:4px}
+.pdf-list .pb-sh{font-family:var(--font-display);font-size:12pt;letter-spacing:-.01em}
+.pdf-list .pb-row.pb-lst{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:baseline;padding:6px 0;border-bottom:1px solid #ddd}
+.pdf-list .pb-k{font-size:9.5pt;font-weight:700;line-height:1.35}
+.pdf-list .pb-v{font-size:9.5pt;line-height:1.4}
+.gp-sec+.gp-sec{margin-top:8px}
+.gp-sh{display:flex;justify-content:space-between;align-items:baseline;width:100%;background:none;border:none;border-bottom:1px solid var(--border-soft-color);padding:4px 2px 5px;margin-bottom:2px;font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);cursor:pointer}
+.gp-sh:hover{color:var(--ink)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
@@ -1588,10 +1606,12 @@ const VIEW_DEFS=[['obj','Objectives','One line per drill: what it has to produce
 function views(){if(!S)return {obj:true,plays:true,players:true,terms:true};if(!S.views)S.views={obj:true,plays:true,players:true,terms:true};if(S.views.terms===undefined)S.views.terms=true;return S.views;}
 function terms(){if(!S)return [];if(!Array.isArray(S.terms))S.terms=[];return S.terms;}
 function jumpTerms(i,j){setRailView('terms');edFocus(j==null?'terms.'+i+'.name':'terms.'+i+'.items.'+j+'.term');}
-function viewOn(v){return v==='blocks'||views()[v]!==false;}
+let RV_TMP=null; // a view opened on purpose while it is off for this practice (the roster, from the Team tab or the player-group picker)
+function viewOn(v){return v==='blocks'||views()[v]!==false||(v===RV_TMP&&!!S);}
+function openRoster(){RV_TMP='players';document.querySelectorAll('.dlg-ov').forEach(x=>x.remove());setMode('build');ET='plan';renderEditor();setRailView('players');}
 function setSheetView(v,on){views()[v]=!!on;if(!on&&RV===v)RV='blocks';up('practice',true);}
-function setRailView(v){if(!viewOn(v))v='blocks';RV=v;try{localStorage.setItem('luceo.railView',v);}catch(e){}renderSheet();}
-function railHeadHtml(){const b=(v,l)=>`<button class="${RV===v?'on':''}" data-rv="${v}">${l}</button>`;const on=VIEW_DEFS.filter(([v])=>viewOn(v));if(!on.length)return '';return `<div class="sh-rh">${b('blocks','Blocks')}${on.map(([v,l])=>b(v,l)).join('')}</div>`;}
+function setRailView(v){if(v!==RV_TMP)RV_TMP=null;if(!viewOn(v))v='blocks';RV=v;try{localStorage.setItem('luceo.railView',v);}catch(e){}renderSheet();}
+function railHeadHtml(){const b=(v,l)=>`<button class="${RV===v?'on':''}" data-rv="${v}">${l}</button>`;const on=VIEW_DEFS.filter(([v])=>viewOn(v));if(!on.length)return '';return `<div class="sh-rh">${b('blocks','Blocks')}${on.map(([v,l])=>b(v,v===RV_TMP&&views()[v]===false?l+' · roster only':l)).join('')}</div>`;}
 function callBadge(c){const tot=callTotal(c);const e=c&&c.g&&c.g[gkey(TG)];const gr=(e&&e.grade)||(c&&c.g&&(Object.values(c.g).find(x=>x.grade)||{}).grade)||'';return (tot?`<b>×${tot}</b>`:'')+(gr?`<i class="g${gr}">${gr}</i>`:'');}
 function rosterSecs(){if(!Array.isArray(ST.rosterSecs))ST.rosterSecs=[];return ST.rosterSecs;}
 function rosterSecAdd(name){const n=(name||'').trim();if(!n)return;rosterSecs().push({id:uid(),name:n});up('settings',true);}
@@ -1615,7 +1635,8 @@ function playersRailEditHtml(){const secs=rosterSecs();
   const addRow=sec=>`<span class="call-line add"><input type="text" data-addp="${sec}" placeholder="Player name" onkeydown="if(event.key==='Enter')rosterAddSheet(this,'${sec}')"><button class="btn btn-ghost btn-sm" onclick="rosterAddSheet(this.previousElementSibling,'${sec}')">Add</button></span>`;
   const rest=ST.roster.filter(r=>!r.sec||!secs.some(sc=>sc.id===r.sec));
   return secs.map((sc,i)=>`<div class="rail re"><div class="rt">${edHtml('span','rt-ed','rsec.'+i+'.name',sc.name,'Section name')}<span class="rt-tools"><button class="rx" onclick="rosterSecMove('${sc.id}',-1)" title="Move up" ${i?'':'disabled'}>↑</button><button class="rx" onclick="rosterSecMove('${sc.id}',1)" title="Move down" ${i<secs.length-1?'':'disabled'}>↓</button><button class="rx" onclick="rosterSecDel('${sc.id}')" title="Remove section">✕</button></span></div><div class="rc">${ST.roster.filter(r=>r.sec===sc.id).map(row).join('')}${addRow(sc.id)}</div></div>`).join('')
-    +`<div class="rail re"><div class="rt">${secs.length?'No section':'Players'}</div><div class="rc">${rest.map(row).join('')}${addRow('')}</div></div>`
+    +(rest.length?`<div class="rail re"><div class="rt">Unassigned<span class="rt-tools" style="opacity:1"><span class="hint" style="margin:0">move each player into a section</span></span></div><div class="rc">${rest.map(row).join('')}</div></div>`:'')
+    +(secs.length?'':'<div class="rail-empty">No roster yet. Add a section first (Guards, Wings, Bigs, or however you group them), then the players under it.</div>')
     +`<div class="rail-add"><input type="text" placeholder="New section (Guards, Wings, Bigs)" onkeydown="if(event.key==='Enter'&&this.value.trim()){rosterSecAdd(this.value);}"><button class="btn btn-ghost btn-sm" onclick="rosterSecAdd(this.previousElementSibling.value)">Add section</button></div><div class="hint" style="margin:6px 0 0">Sections are the headings players are rated under in Manage and stay the same practice to practice. Renaming keeps history.</div>`;}
 function termsRailHtml(){const ed=edOn();const secs=terms().map((sec,i)=>({i,sec,items:sec.items.map((t,j)=>({j,t})).filter(({t})=>ed||(t.term||'').trim())})).filter(x=>ed||x.items.length);
   const addSec=ed?`<div class="rail-add"><button class="btn btn-ghost btn-sm" onclick="terms().push({id:uid(),name:'',items:[]});up('practice',true);jumpTerms(terms().length-1)">+ Add section</button></div>`:'';
@@ -1744,9 +1765,9 @@ function groupLabel(l){const ids=l.players||[];if(!ids.length)return '';const na
 function syncTags(p){(p.blocks||[]).forEach(b=>(b.lines||[]).forEach(l=>{if(Array.isArray(l.players)&&l.players.length)l.tag=groupTag(l.players);else if(Array.isArray(l.players))l.tag='';}));}
 function openGroupPicker(i,j){const l=S.blocks[i].lines[j];const sel=new Set(l.players||[]);const ov=document.createElement('div');ov.className='dlg-ov';
   const render=()=>{ov.innerHTML=`<div class="dlg" style="max-width:420px"><div class="dlg-t">Player group</div><div class="hint" style="margin-bottom:10px">${esc(l.text||'This drill')}. Leave everyone unselected for the whole team.</div>
-    <div class="gp-list">${ST.roster.map(r=>`<button class="gp-row ${sel.has(r.id)?'on':''}" data-id="${r.id}">${headshotHtml(r.id)}<span class="gp-name">${esc(r.name)}</span><span class="gp-ini">${esc(initialsOf(r.name))}</span><span class="gp-chk"></span></button>`).join('')||'<div class="hint">Add players in Library › Roster first.</div>'}</div>
+    <div class="gp-list">${(()=>{const row=r=>`<button class="gp-row ${sel.has(r.id)?'on':''}" data-id="${r.id}">${headshotHtml(r.id)}<span class="gp-name">${esc(r.name)}</span><span class="gp-ini">${esc(initialsOf(r.name))}</span><span class="gp-chk"></span></button>`;const secs=posSections();if(!ST.roster.length)return '<div class="hint">No players yet. <button class="lk-btn" onclick="openRoster()">Add them to the roster</button> first; it is the same roster whether or not the Players view is on for this practice.</div>';return secs.map(sec=>{const all=sec.players.every(r=>sel.has(r.id));return `<div class="gp-sec"><button class="gp-sh" data-sec="${esc(sec.id)}" title="${all?'Clear':'Select'} ${esc(sec.name)}"><span>${esc(sec.name)}</span><span class="hint" style="margin:0">${all?'clear all':'select all'}</span></button>${sec.players.map(row).join('')}</div>`;}).join('');})()}</div>
     <div class="dlg-b" style="margin-top:12px"><button class="btn btn-ghost btn-sm" data-r="clear">Clear</button><span style="flex:1"></span><button class="btn btn-secondary btn-sm" data-r="0">Cancel</button><button class="btn btn-primary btn-sm" data-r="1">Done${sel.size?' · '+sel.size:''}</button></div></div>`;};
-  ov.addEventListener('click',e=>{const row=e.target.closest('[data-id]');if(row){const id=row.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);render();return;}const r=e.target.closest('[data-r]');if(r){if(r.dataset.r==='clear'){sel.clear();render();return;}if(r.dataset.r==='1'){l.players=ST.roster.filter(x=>sel.has(x.id)).map(x=>x.id);l.tag=groupTag(l.players);up('practice',true);}ov.remove();return;}if(e.target===ov)ov.remove();});
+  ov.addEventListener('click',e=>{const sh=e.target.closest('[data-sec]');if(sh){const sec=posSections().find(x=>x.id===sh.dataset.sec);if(sec){const all=sec.players.every(r=>sel.has(r.id));sec.players.forEach(r=>all?sel.delete(r.id):sel.add(r.id));}render();return;}const row=e.target.closest('[data-id]');if(row){const id=row.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);render();return;}const r=e.target.closest('[data-r]');if(r){if(r.dataset.r==='clear'){sel.clear();render();return;}if(r.dataset.r==='1'){l.players=ST.roster.filter(x=>sel.has(x.id)).map(x=>x.id);l.tag=groupTag(l.players);up('practice',true);}ov.remove();return;}if(e.target===ov)ov.remove();});
   render();document.body.appendChild(ov);}
 function rosterAdd(name,sec){const n=(name||'').trim();if(!n)return;const r={id:uid(),name:n};if(sec)r.sec=sec;ST.roster.push(r);up('settings',true);}
 function rosterSecsHtml(){const secs=rosterSecs();const secSel=r=>secs.length?`<select class="pn" title="Section" onchange="const r=ST.roster.find(x=>x.id==='${r.id}');if(this.value)r.sec=this.value;else delete r.sec;up('settings',true)"><option value="" ${r.sec?'':'selected'}>No section</option>${secs.map(sc=>`<option value="${sc.id}" ${r.sec===sc.id?'selected':''}>${esc(sc.name)}</option>`).join('')}</select>`:'';
@@ -1950,7 +1971,7 @@ function renderEditor0(){
     <summary><span class="chev">›</span><span class="name">Roster</span><span class="meta">${ST.roster.length} players${rosterSecs().length?' · '+rosterSecs().length+' sections':''}</span></summary>
     <div class="body">
       <div class="hint" style="margin-bottom:8px">Players and their sections (Guards, Wings, Bigs) are managed on the sheet's Players tab in Build: names, photos, sections and order. Sections are the headings players are rated under in Manage.</div>
-      <button class="btn btn-secondary btn-sm" onclick="setMode('build');ET='plan';renderEditor();setRailView('players')">Open the Players tab</button>
+      <button class="btn btn-secondary btn-sm" onclick="openRoster()">Open the roster</button><div class="hint" style="margin-top:6px">Works even when the Players view is off for the current practice; the tab shows for the roster only.</div>
     </div>
   </details>
 
@@ -2967,6 +2988,14 @@ function drillStaticSvg(l){const d=drillOf(l);const m=d&&d.media||{};const court
   const wrap=inner=>`<svg viewBox="0 0 500 470" xmlns="http://www.w3.org/2000/svg"><rect width="500" height="470" fill="#fff"/>${court}${inner}</svg>`;
   if(m.diagram&&((m.diagram.strokes||[]).length||(m.diagram.anim&&(m.diagram.anim.players||[]).length)))return slotThumb(m.diagram);
   const svg=m.svg||diagramFor(l.text,l.luceo);if(svg)return wrap(svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,''));return null;}
+function pdfHeadHtml(sub){const t=ST.team;const m=S.meta;const initial=(t.name||'L').trim().charAt(0).toUpperCase();return `<div class="pb-head"><div class="sh-logo">${t.logo?`<img src="${t.logo}" alt="">`:`<div class="mono-mark">${esc(initial)}</div>`}</div><div><div class="sh-team">${esc(t.name)}</div><div class="pb-ptitle">${esc(m.label)} #${esc(m.number)}${m.title?' · '+esc(m.title):''}</div></div><div class="sh-date"><div class="d">${esc(fmtDate(m.date))}</div><div class="t">${sub}</div></div></div>`;}
+/* Objectives and Terminology pages: only when the view is on and there is something to print */
+function listPagesHtml(){const out=[];
+  if(viewOn('obj')){const secs=S.blocks.map((b,bi)=>({title:b.title||('Block '+(bi+1)),rows:b.lines.filter(l=>(l.text||'').trim()&&(l.obj||'').trim())})).filter(x=>x.rows.length);
+    if(secs.length)out.push(`<div class="pdf-block pdf-list">${pdfHeadHtml('Objectives')}<div class="pb-title"><span class="pb-min"></span><div><div class="pb-bt">Objectives</div><div class="pb-cf">What each drill has to produce</div></div></div>${secs.map(sec=>`<div class="pb-row pb-sechead"><div class="pb-sh">${esc(sec.title)}</div></div>${sec.rows.map(l=>`<div class="pb-row pb-lst"><div class="pb-k">${esc(l.text)}${l.sub?`<span class="pb-sub">${esc(l.sub)}</span>`:''}</div><div class="pb-v">${esc(l.obj)}</div></div>`).join('')}`).join('')}</div>`);}
+  if(viewOn('terms')){const secs=terms().map((sec,i)=>({title:sec.name||('Section '+(i+1)),rows:sec.items.filter(t=>(t.term||'').trim())})).filter(x=>x.rows.length);
+    if(secs.length)out.push(`<div class="pdf-block pdf-list">${pdfHeadHtml('Terminology')}<div class="pb-title"><span class="pb-min"></span><div><div class="pb-bt">Terminology</div><div class="pb-cf">Say it the same way</div></div></div>${secs.map(sec=>`<div class="pb-row pb-sechead"><div class="pb-sh">${esc(sec.title)}</div></div>${sec.rows.map(t=>`<div class="pb-row pb-lst"><div class="pb-k">${esc(t.term)}</div><div class="pb-v">${esc(t.def)}</div></div>`).join('')}`).join('')}</div>`);}
+  return out;}
 function blockPagesHtml(){const t=ST.team;const m=S.meta;const initial=(t.name||'L').trim().charAt(0).toUpperCase();let run=0;
   return S.blocks.map((b,bi)=>{const start=run;run+=num(b.min);const lines=b.lines.filter(l=>(l.text||'').trim());if(!lines.length)return null;const cf=[b.cat,b.focus].filter(Boolean).join(' · ');
     const rows=lines.map((l,j)=>{const d=drillOf(l);const svg=drillStaticSvg(l);const desc=(d&&d.desc||'').trim();
@@ -2974,7 +3003,7 @@ function blockPagesHtml(){const t=ST.team;const m=S.meta;const initial=(t.name||
     return `<div class="pdf-block"><div class="pb-head"><div class="sh-logo">${t.logo?`<img src="${t.logo}" alt="">`:`<div class="mono-mark">${esc(initial)}</div>`}</div><div><div class="sh-team">${esc(t.name)}</div><div class="pb-ptitle">${esc(m.label)} #${esc(m.number)}${m.title?' · '+esc(m.title):''}</div></div><div class="sh-date"><div class="d">${esc(fmtDate(m.date))}</div><div class="t">Block ${bi+1} of ${S.blocks.length}</div></div></div>
       <div class="pb-title"><span class="pb-min">${start}–${run}</span><div><div class="pb-bt">${esc(b.title)}<span class="pb-dur">${num(b.min)} min</span></div>${cf?`<div class="pb-cf">${esc(cf)}</div>`:''}${b.note?`<div class="pb-note">${esc(b.note)}</div>`:''}</div></div>
       ${rows}</div>`;}).filter(Boolean);}
-function blankCanvas(ctx,w,h){try{const d=ctx.getImageData(0,0,w,h).data;let n=0,t=0;for(let i=0;i<d.length;i+=16){t++;if(Math.abs(d[i]-11)+Math.abs(d[i+1]-13)+Math.abs(d[i+2]-16)>24)n++;}return n<t*0.001;}catch(e){return false;}}
+function blankCanvas(ctx,w,h){try{const d=ctx.getImageData(0,0,w,h).data;let n=0,t=0;for(let i=0;i<d.length;i+=16){t++;if(Math.abs(d[i]-255)+Math.abs(d[i+1]-255)+Math.abs(d[i+2]-255)>24)n++;}return n<t*0.001;}catch(e){return false;}}
 async function printSheet(kind){if(PDF_BUSY)return;const app=document.getElementById('app');const mode=kind==='report'?'track':kind==='plan'?'build':app.dataset.mode;
   if(!window.html2canvas||!window.jspdf){toast('PDF engine still loading. Try again in a moment.');return;}
   PDF_BUSY=true;toast('Building PDF…');
@@ -2987,8 +3016,8 @@ async function printSheet(kind){if(PDF_BUSY)return;const app=document.getElement
       const secs=[['Next up',trackNext(cur,prev,all)],['Time',trackTime(cur,prev)],['Results',trackResults(cur,prev)]];
       secs.forEach(([title,html],k)=>{const d=document.createElement('div');d.className='tracker rp';d.style.display='block';d.innerHTML=(k===0?head:'')+`<section class="rp-sec"><div class="rp-title">${title}</div>${html}</section>`;stage.appendChild(d);parts.push(d);});
       filename=`practice-report-${cur[0].meta.date||''}-to-${cur[cur.length-1].meta.date||''}.pdf`;}
-    else{const rv0=RV;RV='blocks';renderSheet();const clone=document.getElementById('sheet').cloneNode(true);RV=rv0;renderSheet();clone.id='';clone.style.removeProperty('--scale');clone.querySelectorAll('[contenteditable]').forEach(el=>{el.removeAttribute('contenteditable');if(!el.textContent.trim())el.remove();});clone.querySelectorAll('.ln-empty').forEach(el=>el.remove());clone.querySelectorAll('li').forEach(li=>{if(!li.textContent.trim())li.remove();});clone.querySelectorAll('ul').forEach(ul=>{if(!ul.children.length)ul.remove();});clone.querySelectorAll('.sh-kf').forEach(el=>{if(!el.textContent.replace(/Key focus/,'').trim())el.remove();});stage.appendChild(clone);parts.push(clone);
-      blockPagesHtml().forEach(h=>{const d=document.createElement('div');d.innerHTML=h;const el=d.firstElementChild;stage.appendChild(el);parts.push(el);});
+    else{const rv0=RV;RV='blocks';renderSheet();const clone=document.getElementById('sheet').cloneNode(true);RV=rv0;renderSheet();clone.id='';clone.style.removeProperty('--scale');clone.querySelectorAll('[contenteditable]').forEach(el=>{el.removeAttribute('contenteditable');if(!el.textContent.trim())el.remove();});clone.querySelectorAll('.ln-empty,.sh-rh').forEach(el=>el.remove());clone.querySelectorAll('li').forEach(li=>{if(!li.textContent.trim())li.remove();});clone.querySelectorAll('ul').forEach(ul=>{if(!ul.children.length)ul.remove();});clone.querySelectorAll('.sh-kf').forEach(el=>{if(!el.textContent.replace(/Key focus/,'').trim())el.remove();});stage.appendChild(clone);parts.push(clone);
+      listPagesHtml().concat(blockPagesHtml()).forEach(h=>{const d=document.createElement('div');d.innerHTML=h;const el=d.firstElementChild;stage.appendChild(el);parts.push(el);});
       // paginate: a block whose rows run past one page continues on a new page, never cutting a row
       const PAGE=11*96;for(let i=0;i<parts.length;i++){const el=parts[i];if(!el.classList||!el.classList.contains('pdf-block'))continue;let guard=0;
         while(el.scrollHeight>PAGE+2&&el.querySelectorAll('.pb-row').length>1&&guard++<20){const rows=[...el.querySelectorAll('.pb-row')];const moved=[];while(el.scrollHeight>PAGE+2&&rows.length>1){moved.unshift(rows.pop());moved[0].remove();}
@@ -2996,12 +3025,12 @@ async function printSheet(kind){if(PDF_BUSY)return;const app=document.getElement
       clone.querySelectorAll('.rail .rc').forEach(rc=>{const kids=[...rc.children];const half=Math.ceil(kids.length/2);const a=document.createElement('div'),b=document.createElement('div');kids.forEach((k,i)=>(i<half?a:b).appendChild(k));rc.append(a,b);});
       filename=`${(S.meta.label||'practice').toLowerCase().replace(/\s+/g,'-')}-${S.meta.number||''}-${S.meta.date||''}.pdf`;}
     const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'pt',format:'letter',orientation:'portrait'});const PW=612,PH=792;let first=true;
-    for(const el of parts){const canvas=await html2canvas(el,{scale:2,backgroundColor:'#0B0D10',useCORS:true,logging:false});
+    for(const el of parts){const canvas=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
       const ratio=PW/canvas.width;const pageH=Math.floor(PH/ratio);let y=0;
-      while(y<canvas.height){const h=Math.min(pageH,canvas.height-y);const c=document.createElement('canvas');c.width=canvas.width;c.height=h;const ctx=c.getContext('2d');ctx.fillStyle='#0B0D10';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
+      while(y<canvas.height){const h=Math.min(pageH,canvas.height-y);const c=document.createElement('canvas');c.width=canvas.width;c.height=h;const ctx=c.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
         // a trailing slice that is only background (the sheet's bottom padding running a few px past the page) is not a page
         if(y>0&&h<pageH*0.2&&blankCanvas(ctx,c.width,h)){break;}
-        if(!first)pdf.addPage();first=false;pdf.setFillColor(11,13,16);pdf.rect(0,0,PW,PH,'F');pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,PW,h*ratio);y+=h;}}
+        if(!first)pdf.addPage();first=false;pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,PW,h*ratio);y+=h;}}
     stage.remove();const blob=pdf.output('blob');await deliver(filename,blob,'application/pdf');}
   catch(e){toast('PDF failed: '+(e&&e.message?e.message:'error'));}
   finally{PDF_BUSY=false;document.querySelectorAll('.pdfstage').forEach(x=>x.remove());}}
