@@ -1128,7 +1128,8 @@ a.lk,a.lk-btn{color:inherit}
 .rail .dm{color:var(--team);margin-left:4px;font-size:9px}
 
 /* print: black on white */
-.pdfstage{--bg:#fff;--bg-2:#f6f6f6;--bg-3:#f0f0f0;--ink:#000;--ink-dim:#222;--ink-faint:#666;--border-color:#bbb;--border-soft-color:#ddd;--border-hi-color:#999;--team:#000;--accent:#000;background:#fff;color:#000}
+/* body text in a static system font: Safari's canvas mismeasures the variable Archivo and crams the words together */
+.pdfstage{--font-sans:'Helvetica Neue',Helvetica,Arial,sans-serif;--bg:#fff;--bg-2:#f6f6f6;--bg-3:#f0f0f0;--ink:#000;--ink-dim:#222;--ink-faint:#666;--border-color:#bbb;--border-soft-color:#ddd;--border-hi-color:#999;--team:#000;--accent:#000;background:#fff;color:#000}
 .pdfstage .sheet,.pdfstage .pdf-block,.pdfstage .rp{--team:#000;background:#fff;color:#000}
 .pdfstage .sh-logo .mono-mark{background:#000;color:#fff}
 .pdfstage .rail .rc .call-line i{color:#000;background:#fff;border:1px solid #000}
