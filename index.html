@@ -1145,6 +1145,8 @@ a.lk,a.lk-btn{color:inherit}
 .gp-sec+.gp-sec{margin-top:8px}
 .gp-sh{display:flex;justify-content:space-between;align-items:baseline;width:100%;background:none;border:none;border-bottom:1px solid var(--border-soft-color);padding:4px 2px 5px;margin-bottom:2px;font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);cursor:pointer}
 .gp-sh:hover{color:var(--ink)}
+.court-ov.view .court-tools>*:not(.keep){display:none}
+.court-ov.view #courtCanvas{pointer-events:none}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
@@ -2809,12 +2811,12 @@ function openSectionTally(secName){document.querySelectorAll('.dlg-ov.sec-tally'
 
 /* ── Court markup screen ───────────────────────────────── */
 const CT={color:null,cur:null,wood:true,ref:null,hideRef:false,tool:'pen',simul:false,pend:null,hist:[]};try{if(localStorage.getItem('luceo.courtFloor')==='white')CT.wood=false;}catch(e){}
-function openCourt(ref,target){const C=courtState();CT.hist=[];CT.pend=null;if(ref){CT.ref=ref;}else if(ref===null)CT.ref=null;if(target!==undefined)CT.target=target;
+function openCourt(ref,target){const C=courtState();CT.hist=[];CT.pend=null;if(ref){CT.ref=ref;}else if(ref===null)CT.ref=null;if(target!==undefined)CT.target=target;const view=!!CT.ref&&!CT.target; // viewing a drill or play diagram: the practice whiteboard (its strokes and tokens) stays off the floor
   CT.color=CT.color||(ST.team.accent||'#E85D2C');if(CT.color==='#ECECEC')CT.color='#111111';document.querySelectorAll('.court-ov').forEach(x=>x.remove());
-  const pers=()=>{if(CT.target&&CT.target.ro)return;persist(CT.target?'settings':'practice');};const slot=CT.target||C.slots[C.active];const full=slot.full;const ov=document.createElement('div');ov.className='court-ov';ov.id='courtOv';
+  const pers=()=>{if(CT.target&&CT.target.ro)return;persist(CT.target?'settings':'practice');};const slot=CT.target||C.slots[C.active];const full=slot.full;const ov=document.createElement('div');ov.className='court-ov'+(view?' view':'');ov.id='courtOv';
   ov.innerHTML=`<div class="court-bar"><div class="court-tools">
       <button class="btn btn-secondary btn-sm ${CT.drawOpen?'on':''}" id="ctDraw" aria-expanded="${!!CT.drawOpen}"><span class="pen-dot" style="background:${CT.color}"></span>Draw</button>
-      <details class="exp cm"><summary>${full?'Full court':'Half court'} · ${CT.wood?'Wood':'White'}</summary><div>
+      <details class="exp cm keep"><summary>${full?'Full court':'Half court'} · ${CT.wood?'Wood':'White'}</summary><div>
         <div class="bk-hd">View</div><button data-view="half" class="${full?'':'sel'}">Half court</button><button data-view="full" class="${full?'sel':''}">Full court</button>
         <div class="bk-sep"></div><div class="bk-hd">Floor</div><button data-floor="white" class="${CT.wood?'':'sel'}">White</button><button data-floor="wood" class="${CT.wood?'sel':''}">Wood</button></div></details>
       ${CT.target?'':`      <details class="exp cm"><summary>Diagram ${C.active+1} of ${C.count}</summary><div>
@@ -2839,9 +2841,9 @@ function openCourt(ref,target){const C=courtState();CT.hist=[];CT.pend=null;if(r
     <div class="court-stage ${full?'fit':'bleed'}"><div class="court-wrap ${CT.wood?'wood':''}" id="courtWrap"><div class="floor" id="courtFloor">${CT.wood?woodSvg(true):''}</div>${fullCourt()}${CT.ref&&CT.ref.svg?`<div class="diagram ${CT.hideRef?'off':''}" id="courtDiag"><svg viewBox="0 0 500 940"><svg x="34" y="34" width="432" height="436" viewBox="0 0 500 470" preserveAspectRatio="none">${CT.ref.svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'')}</svg></svg></div>`:''}<div class="diagram" id="courtAuth"><svg viewBox="0 0 500 940"><svg x="34" y="34" width="432" height="436" viewBox="0 0 500 470" preserveAspectRatio="none"></svg></svg></div><canvas id="courtCanvas"></canvas></div></div>`;
   document.body.appendChild(ov);
   /* Authored diagram: players and movement lines in half-court units (500x470), same model as the starter diagrams, so it plays with diagPlay. */
-  const anim=()=>{if(!slot.anim||!Array.isArray(slot.anim.players))slot.anim={players:[],moves:[]};if(!Array.isArray(slot.anim.moves))slot.anim.moves=[];if(slot.pucks&&Object.keys(slot.pucks).length){Object.entries(slot.pucks).forEach(([id,pos])=>{if(!slot.anim.players.some(p=>p.r===id))slot.anim.players.push({x:Math.round((pos.x*500-34)*500/432),y:Math.round((pos.y*940-34)*470/436),r:id});});slot.pucks={};}return slot.anim;};
+  const anim=()=>{if(!slot.anim||!Array.isArray(slot.anim.players))slot.anim={players:[],moves:[]};if(!Array.isArray(slot.anim.moves))slot.anim.moves=[];slot.anim.players=slot.anim.players.filter(p=>!p.r||ST.roster.some(r=>r.id===p.r)||(p.t==='x'));if(slot.pucks&&Object.keys(slot.pucks).length){Object.entries(slot.pucks).forEach(([id,pos])=>{if(!slot.anim.players.some(p=>p.r===id))slot.anim.players.push({x:Math.round((pos.x*500-34)*500/432),y:Math.round((pos.y*940-34)*470/436),r:id});});slot.pucks={};}return slot.anim;};
   const authSvg=ov.querySelector('#courtAuth svg svg');
-  const renderAuth=()=>{const A=anim();authSvg.innerHTML=(A.players.length||A.moves.length)?diag(A.players,A.moves).replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,''):'';const pb=ov.querySelector('#ctPlayAuth');if(pb)pb.disabled=!A.moves.length;};
+  const renderAuth=()=>{const A=anim();authSvg.innerHTML=(!view&&(A.players.length||A.moves.length))?diag(A.players,A.moves).replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,''):'';const pb=ov.querySelector('#ctPlayAuth');if(pb)pb.disabled=!A.moves.length;};
   const TOOL_HINT={pen:'Freehand. Lines are drawn as you move.',o:'Tap the court to place a numbered player. Tap a token to assign a roster player, renumber or remove it. Drag to move.',x:'Tap the court to place a defender. Drag to move.',ball:'Tap a player to give him the ball.',cut:'Tap or drag from a player to where he cuts.',dribble:'Tap or drag from the ball handler to where he dribbles.',pass:'Tap or drag from the ball to the receiver.',screen:'Tap or drag from the screener to where he sets the screen.',shot:'Tap anywhere: the ball handler shoots.'};
   const hintEl=ov.querySelector('#ctToolHint');const setHint=t=>{if(hintEl)hintEl.textContent=t;};
   const toHalf=([fx,fy])=>[Math.round((fx*500-34)*500/432),Math.round((fy*940-34)*470/436)];
@@ -2863,7 +2865,7 @@ function openCourt(ref,target){const C=courtState();CT.hist=[];CT.pend=null;if(r
   renderAuth();
   const cv=ov.querySelector('#courtCanvas'),wrap=ov.querySelector('#courtWrap');const ctx=cv.getContext('2d');
   const size=()=>{if(!full){const st=ov.querySelector('.court-stage').getBoundingClientRect();wrap.style.width=Math.max(240,Math.min(st.width,st.height*2*500/940))+'px';}const r=wrap.getBoundingClientRect();cv.width=Math.round(r.width*devicePixelRatio);cv.height=Math.round(r.height*devicePixelRatio);cv.style.width=r.width+'px';cv.style.height=r.height+'px';draw();};
-  const draw=()=>{ctx.clearRect(0,0,cv.width,cv.height);ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=4*devicePixelRatio;[...slot.strokes,CT.cur].filter(Boolean).forEach(st=>{ctx.strokeStyle=st.c;ctx.beginPath();st.p.forEach(([x,y],i)=>{const X=x*cv.width,Y=y*cv.height;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});ctx.stroke();});
+  const draw=()=>{ctx.clearRect(0,0,cv.width,cv.height);if(view)return;ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=4*devicePixelRatio;[...slot.strokes,CT.cur].filter(Boolean).forEach(st=>{ctx.strokeStyle=st.c;ctx.beginPath();st.p.forEach(([x,y],i)=>{const X=x*cv.width,Y=y*cv.height;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});ctx.stroke();});
     if(CT.pend){const X=(34+CT.pend[0]*432/500)/500*cv.width,Y=(34+CT.pend[1]*436/470)/940*cv.height;ctx.strokeStyle=CT.color;ctx.lineWidth=2*devicePixelRatio;ctx.setLineDash([4*devicePixelRatio,4*devicePixelRatio]);ctx.beginPath();ctx.arc(X,Y,10*devicePixelRatio,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}};
   const pt=e=>{const r=cv.getBoundingClientRect();return [+((e.clientX-r.left)/r.width).toFixed(4),+((e.clientY-r.top)/r.height).toFixed(4)];};
   const save=()=>{pers();const t=ov.querySelector(`[data-slot="${C.active}"]`);if(t){const has=slot.strokes.length>0||!!(slot.anim&&(slot.anim.players.length||slot.anim.moves.length));const d=t.querySelector('.dot');if(has&&!d)t.insertAdjacentHTML('beforeend','<i class="dot"></i>');if(!has&&d)d.remove();}};
@@ -2883,7 +2885,7 @@ function openCourt(ref,target){const C=courtState();CT.hist=[];CT.pend=null;if(r
       if(e.target.closest('[data-r="0"]')||e.target===mv)mv.remove();});
     document.body.appendChild(mv);};
   const tool=()=>(full?'pen':(CT.tool||'pen'));let down=null;
-  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(tool()==='pen'){CT.cur={c:CT.color,p:[pt(e)]};draw();}else down=pt(e);});
+  cv.addEventListener('pointerdown',e=>{if(view)return;cv.setPointerCapture(e.pointerId);if(tool()==='pen'){CT.cur={c:CT.color,p:[pt(e)]};draw();}else down=pt(e);});
   cv.addEventListener('pointermove',e=>{if(!CT.cur)return;CT.cur.p.push(pt(e));draw();});
   const end=e=>{if(CT.cur){if(CT.cur.p.length>1){slot.strokes.push(CT.cur);CT.hist.push('stroke');}CT.cur=null;draw();save();return;}
     if(!down)return;const a=down;down=null;const b=pt(e);const dist=Math.hypot((b[0]-a[0])*cv.width,(b[1]-a[1])*cv.height)/devicePixelRatio;const k=tool();
