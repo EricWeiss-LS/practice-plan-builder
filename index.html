@@ -1149,6 +1149,55 @@ a.lk,a.lk-btn{color:inherit}
 .court-ov.view #courtCanvas{pointer-events:none}
 .app[data-mode="build"] .sess-only{display:none}
 .app[data-mode="track"] .plan-only{display:none}
+.bl-r{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.bl-lines{font-size:11.5px;color:var(--ink-dim);margin-top:3px;line-height:1.4}
+.bl-new{border:1px solid var(--border-color);border-radius:var(--radius);background:var(--bg)}
+.de-dlg .de-page{display:none}.de-dlg[data-page="1"] .de-page[data-page="1"],.de-dlg[data-page="2"] .de-page[data-page="2"]{display:block}
+.de-dlg .de-pg2{display:none}.de-dlg[data-page="2"] .de-pg2{display:inline-flex}.de-dlg[data-page="2"] .de-pg1{display:none}
+.de-dlg .dlg-t .de-pg{font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;color:var(--ink-faint);margin-left:10px;font-weight:400}
+.de-dlg .dlg-t .de-pg span{display:none}.de-dlg[data-page="1"] .dlg-t .de-pg1,.de-dlg[data-page="2"] .dlg-t .de-pg2{display:inline}
+.de-h{margin:2px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border-soft-color)}
+.de-ht{font-family:var(--font-display);font-size:16px;letter-spacing:-.01em;color:var(--ink)}
+.de-hs{font-size:12.5px;line-height:1.5;color:var(--ink-dim);margin-top:3px}
+
+/* play decision tree */
+.tree-ov{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;flex-direction:column;color:var(--ink)}
+.tree-top{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--border-color);background:var(--bg-2)}
+.tree-name{font-family:var(--font-display);font-size:18px;letter-spacing:-.01em;display:flex;flex-direction:column;flex:1;min-width:0}
+.tree-name .micro{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--team)}
+.tree-body{flex:1;overflow:auto;padding:12px 24px 40px}
+.tree-rows{position:relative;min-width:max-content}
+.tree-svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.tree-svg .tw{fill:none;stroke:var(--ink);stroke-width:2}
+.tree-svg .tq{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+.tree-svg .tqt{font:600 13px var(--font-sans);fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round}
+.trow{display:grid;grid-template-columns:110px 1fr;gap:18px;padding:64px 0 10px;position:relative}
+.trow:first-child{padding-top:18px}
+.trow+.trow{border-top:1px dashed var(--border-soft-color)}
+.trow-l{display:flex;align-items:flex-start;gap:6px;padding-top:4px}
+.trow-l span,.trow-l input{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim)}
+.trow-l input{width:100%;padding:4px 6px}
+.trow-n{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+.tn{width:250px;background:var(--bg-2);border:1px solid var(--border-color);border-radius:var(--radius);padding:10px;position:relative;display:flex;flex-direction:column;gap:6px}
+.tn-head{display:flex;flex-direction:column;gap:3px}
+.tn-tag{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);font-weight:700}
+input.tn-tag{padding:3px 6px}
+.tn-title{font-weight:700;font-size:14px;line-height:1.3}
+input.tn-title{padding:5px 7px;font-weight:700}
+.tn-th{aspect-ratio:500/470;background:#fff;border-radius:3px;overflow:hidden;cursor:pointer;display:grid;place-items:center;border:1px solid var(--border-soft-color)}
+.tn-th svg{width:100%;height:100%;display:block}
+.tn-th:hover{outline:2px solid var(--team)}
+.tn-empty{font-size:12px;color:#777;text-align:center;padding:12px}
+.tn-note{font-size:12.5px;line-height:1.45;color:var(--ink-dim)}
+textarea.tn-note{width:100%;resize:vertical;padding:6px 7px}
+.tn-q,.tn-p{display:flex;flex-direction:column;gap:3px}
+.tn-ql{font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint)}
+.tn-q input,.tn-p select{width:100%;padding:5px 7px;font-size:12px}
+.tn-x{position:absolute;top:6px;right:6px;opacity:0}
+.tn:hover .tn-x{opacity:1}
+.tn-add{align-self:center;min-height:60px;padding:0 16px;border:1px dashed var(--border-color);border-radius:var(--radius);background:none;color:var(--ink-dim);font:inherit;cursor:pointer}
+.tn-add:hover{color:var(--ink);border-color:var(--ink-dim)}
+.tree-hint{margin:18px 0 0;max-width:720px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
@@ -1826,21 +1875,27 @@ const drillHasMedia=l=>{const d=drillOf(l);return !!(d&&d.media&&((d.media.diagr
 let DE=null; /* {di} drill editor state */
 function drillEditOpen(di,preset){document.querySelectorAll('.drill-ed').forEach(x=>x.remove());const isNew=di==null;const d=isNew?{id:uid(),name:(preset||{}).name||'',cat:(preset||{}).cat||'',focus:(preset||{}).focus||'',sub:'',obj:'',media:{diagram:null,clips:[]}}:drills()[di];const onSave=(preset||{}).onSave;if(!d)return;drillMedia(d);DE={di,d,isNew};
   const ov=document.createElement('div');ov.className='dlg-ov drill-ed';const m=d.media;const dg=m.diagram&&m.diagram.strokes.length;
-  ov.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" style="max-width:560px;max-height:92vh;overflow:auto"><div class="dlg-t">${isNew?'New drill':'Drill'}</div>
+  ov.innerHTML=`<div class="dlg de-dlg" role="dialog" aria-modal="true" style="max-width:560px;max-height:92vh;overflow:auto" data-page="1"><div class="dlg-t">${isNew?'New drill':'Drill'} <span class="de-pg"><span class="de-pg1">1 of 2</span><span class="de-pg2">2 of 2</span></span></div>
+    <div class="de-page" data-page="1">
+    <div class="de-h"><div class="de-ht">How to run it</div><div class="de-hs">What a coach needs to teach this drill on the floor: the name you call, what it has to produce, how it runs, and something to show.</div></div>
     <div class="de-step"><div class="de-n">1</div><div class="de-b"><label class="lbl">Name</label><input type="text" id="deName" value="${esc(d.name)}" placeholder="Shell 4v4, Form shooting, 3-man weave"><div class="hint">What you call it on the floor. This is what you type into a block.</div></div></div>
-    <div class="de-step"><div class="de-n">2</div><div class="de-b"><label class="lbl">Show it <span class="de-opt">optional</span></label>
+    <div class="de-step"><div class="de-n">2</div><div class="de-b"><label class="lbl">Objective <span class="de-opt">optional</span></label><input type="text" id="deObj" value="${esc(d.obj||'')}" placeholder="6 stops in a row"><div class="hint">Short: what the drill has to produce. Fills the Objectives tab when you pick this drill in a block.</div></div></div>
+    <div class="de-step"><div class="de-n">3</div><div class="de-b"><label class="lbl">Description <span class="de-opt">optional</span></label><textarea id="deDesc" hidden>${esc(d.desc||'')}</textarea><div id="dePrev" class="de-prev">${descHtml(d.desc||'')||'<div class="hint" style="margin:0">No description yet.</div>'}</div><button class="btn btn-secondary btn-sm" style="margin-top:8px" id="deDescBtn">${(d.desc||'').trim()?'Edit description':'Write description'}</button><div class="hint">Setup, how it runs, rules and progressions, coaching points. Printed under the diagram and read on the court in Manage.</div></div></div>
+    <div class="de-step"><div class="de-n">4</div><div class="de-b"><label class="lbl">Show it <span class="de-opt">optional</span></label>
       <div class="tf-row"><button class="btn btn-secondary btn-sm" id="deDraw">${dg?'Edit diagram':'Draw a diagram'}</button><label class="btn btn-secondary btn-sm">Upload video<input type="file" accept="video/*" style="display:none" id="deVid"></label><button class="btn btn-secondary btn-sm" id="deLink">Add a link</button></div>
       <div id="deMedia">${drillMediaHtml(d)}</div>
       <div class="hint">A diagram on the court, a clip from your phone, or a link to YouTube, Hudl or Drive. In Manage the drill name becomes a link that opens it.</div></div></div>
-    <div class="de-step"><div class="de-n">3</div><div class="de-b"><label class="lbl">Category <span class="de-opt">optional</span></label><div class="cb"><input type="text" id="deCat" value="${esc(d.cat)}" placeholder="Offense, Defense, Transition, Skill"></div>
+    </div>
+    <div class="de-page" data-page="2">
+    <div class="de-h"><div class="de-ht">Tag it for Track</div><div class="de-hs">Category, focus and sub-focus are how Track adds up what your team worked on over a season. Three levels, broad to fine; each one unlocks the next.</div></div>
+    <div class="de-step"><div class="de-n">1</div><div class="de-b"><label class="lbl">Category <span class="de-opt">optional</span></label><div class="cb"><input type="text" id="deCat" value="${esc(d.cat)}" placeholder="Offense, Defense, Transition, Skill"></div>
       <div class="hint"><b>What is this drill for?</b> The broad subject. Track adds up minutes by category, so over a season you see the balance: how much offense vs defense vs skill work your team got.</div></div></div>
-    <div class="de-step"><div class="de-n">4</div><div class="de-b"><label class="lbl">Focus <span class="de-opt">optional</span></label><div class="cb"><input type="text" id="deFoc" value="${esc(d.focus)}" placeholder="Shooting, PNR coverage, Closeouts" ${d.cat?'':'disabled'}></div>
+    <div class="de-step"><div class="de-n">2</div><div class="de-b"><label class="lbl">Focus <span class="de-opt">optional</span></label><div class="cb"><input type="text" id="deFoc" value="${esc(d.focus)}" placeholder="Shooting, PNR coverage, Closeouts" ${d.cat?'':'disabled'}></div>
       <div class="hint">A specific aspect of the category. Track shows which focuses got time this week and which have gone cold, so you can plan the next practice around what has been missed.</div></div></div>
-    <div class="de-step"><div class="de-n">5</div><div class="de-b"><label class="lbl">Sub-focus <span class="de-opt">optional</span></label><div class="cb"><input type="text" id="deSub" value="${esc(d.sub)}" placeholder="Form shooting, Catch and shoot" ${d.cat&&d.focus?'':'disabled'}></div>
+    <div class="de-step"><div class="de-n">3</div><div class="de-b"><label class="lbl">Sub-focus <span class="de-opt">optional</span></label><div class="cb"><input type="text" id="deSub" value="${esc(d.sub)}" placeholder="Form shooting, Catch and shoot" ${d.cat&&d.focus?'':'disabled'}></div>
       <div class="hint">A specific type within the focus, the finest grain Track reports on. Example: <b>Offense › Shooting › Form shooting</b>.</div></div></div>
-    <div class="de-step"><div class="de-n">6</div><div class="de-b"><label class="lbl">Objective cue <span class="de-opt">optional</span></label><input type="text" id="deObj" value="${esc(d.obj||'')}" placeholder="6 stops in a row"><div class="hint">Short. Fills the Objective column when you pick this drill in a block.</div></div></div>
-    <div class="de-step"><div class="de-n">7</div><div class="de-b"><label class="lbl">Description <span class="de-opt">optional</span></label><textarea id="deDesc" hidden>${esc(d.desc||'')}</textarea><div id="dePrev" class="de-prev">${descHtml(d.desc||'')||'<div class="hint" style="margin:0">No description yet.</div>'}</div><button class="btn btn-secondary btn-sm" style="margin-top:8px" id="deDescBtn">${(d.desc||'').trim()?'Edit description':'Write description'}</button><div class="hint">Setup, how it runs, rules and progressions, coaching points. Printed under the diagram and read on the court in Manage.</div></div></div>
-    <div class="dlg-b">${isNew?'':`<button class="btn btn-ghost btn-sm btn-danger" data-r="del">Delete drill</button><span style="flex:1"></span>`}<button class="btn btn-secondary btn-sm" data-r="0">Cancel</button><button class="btn btn-primary btn-sm" data-r="1">${isNew?'Create drill':'Save'}</button></div></div>`;
+    </div>
+    <div class="dlg-b">${isNew?'':`<button class="btn btn-ghost btn-sm btn-danger" data-r="del">Delete drill</button><span style="flex:1"></span>`}<button class="btn btn-secondary btn-sm de-pg1" data-r="0">Cancel</button><button class="btn btn-primary btn-sm de-pg1" data-r="next">Next: tag it</button><button class="btn btn-secondary btn-sm de-pg2" data-r="back">Back</button><button class="btn btn-primary btn-sm de-pg2" data-r="1">${isNew?'Create drill':'Save'}</button></div></div>`;
   const done=()=>{ov.remove();DE=null;document.removeEventListener('keydown',key);};const key=e=>{if(e.key==='Escape')done();};document.addEventListener('keydown',key);
   const cat=ov.querySelector('#deCat'),foc=ov.querySelector('#deFoc'),sub=ov.querySelector('#deSub');
   const gate=()=>{foc.disabled=!cat.value.trim();if(foc.disabled)foc.value='';sub.disabled=!(cat.value.trim()&&foc.value.trim());if(sub.disabled)sub.value='';};
@@ -1859,9 +1914,11 @@ function drillEditOpen(di,preset){document.querySelectorAll('.drill-ed').forEach
   ov.querySelector('#deVid').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const c=await saveClipFile(f,'drill');if(c){m.clips.push(c);ov.querySelector('#deMedia').innerHTML=drillMediaHtml(d);}});
   ov.querySelector('#deLink').onclick=async()=>{const url=await askText('Link to the drill',{placeholder:'https://youtube.com/… or a Drive / Hudl link',okLabel:'Add link'});if(!url)return;if(!/^https?:\/\//.test(url)){toast('Paste a full link starting with https://');return;}m.clips.push({id:uid(),kind:'link',url,title:url.replace(/^https?:\/\/(www\.)?/,'').slice(0,40)});ov.querySelector('#deMedia').innerHTML=drillMediaHtml(d);};
   ov.addEventListener('click',e=>{const x=e.target.closest('[data-clip-del]');if(x){m.clips.splice(+x.dataset.clipDel,1);ov.querySelector('#deMedia').innerHTML=drillMediaHtml(d);}const pl=e.target.closest('[data-clip-play]');if(pl){playClipObj(m.clips[+pl.dataset.clipPlay]);}const dd=e.target.closest('[data-diag-del]');if(dd){m.diagram=null;ov.querySelector('#deMedia').innerHTML=drillMediaHtml(d);ov.querySelector('#deDraw').textContent='Draw a diagram';}const sv=e.target.closest('[data-svg-view]');if(sv){commit();ov.remove();CT.targetBack=()=>drillEditOpen(isNew?null:drills().indexOf(d));openCourt({title:d.name,source:'Luceo starter',svg:m.svg},{strokes:[],full:false,pucks:{},v:2,ro:true});}const sd=e.target.closest('[data-svg-del]');if(sd){delete m.svg;ov.querySelector('#deMedia').innerHTML=drillMediaHtml(d);}});
+  const dlgEl=ov.querySelector('.de-dlg');const page=n=>{dlgEl.dataset.page=String(n);dlgEl.scrollTop=0;(n===2?cat:ov.querySelector('#deName')).focus();};
+  ov.querySelector('[data-r="next"]').onclick=()=>{if(!ov.querySelector('#deName').value.trim()){ov.querySelector('#deName').focus();toast('Give the drill a name first.');return;}page(2);};ov.querySelector('[data-r="back"]').onclick=()=>page(1);
   ov.querySelector('[data-r="0"]').onclick=done;ov.querySelector('[data-r="1"]').onclick=()=>{if(!save())return;done();if(onSave)onSave(d);else{up('settings',true);Object.values(LIB).forEach(p=>{if(p.blocks.some(b=>b.lines.some(l=>l.drillId===d.id)))dbSavePractice(p);});}toast(isNew?'Drill created: '+d.name:'Saved');};
   const del=ov.querySelector('[data-r="del"]');if(del)del.onclick=()=>{done();drillDel(di);};
-  ov.querySelectorAll('input[type=text]').forEach(x=>x.addEventListener('keydown',e=>{if(e.key==='Enter'&&!x.dataset.cb&&!x._cb){e.preventDefault();ov.querySelector('[data-r="1"]').click();}}));
+  ov.querySelectorAll('input[type=text]').forEach(x=>x.addEventListener('keydown',e=>{if(e.key==='Enter'&&!x.dataset.cb&&!x._cb){e.preventDefault();ov.querySelector(dlgEl.dataset.page==='1'?'[data-r="next"]':'[data-r="1"]').click();}}));
   document.body.appendChild(ov);ov.querySelector('#deName').focus();}
 function drillMediaHtml(d){const m=drillMedia(d);const dg=m.diagram&&m.diagram.strokes.length;if(!dg&&!m.clips.length&&!m.svg)return '';
   return `<div class="de-media">${m.svg&&!dg?`<div class="de-m"><button class="lk-btn" data-svg-view>Diagram · Luceo starter</button><button class="btn btn-ghost btn-sm btn-danger" data-svg-del title="Remove diagram">✕</button></div>`:''}${dg?`<div class="de-m"><span>Diagram · ${m.diagram.strokes.length} strokes</span><button class="btn btn-ghost btn-sm btn-danger" data-diag-del title="Remove diagram">✕</button></div>`:''}${m.clips.map((c,i)=>`<div class="de-m"><button class="lk-btn" data-clip-play="${i}">${c.kind==='link'?'↗ ':'▶ '}${esc(c.title||'Clip')}</button><button class="btn btn-ghost btn-sm btn-danger" data-clip-del="${i}" title="Remove">✕</button></div>`).join('')}</div>`;}
@@ -2047,7 +2104,7 @@ function renderEditor0(){
   <details class="sec">
     <summary><span class="chev">›</span><span class="ck ${S.blocks.length&&S.blocks.every(b=>(b.title||'').trim()&&b.lines.some(l=>(l.text||'').trim()))?'on':''}"></span><span class="name">Blocks</span><span class="meta">${S.blocks.length} · ${total()} min${(()=>{const n=S.blocks.filter(b=>!(b.title||'').trim()||!b.lines.some(l=>(l.text||'').trim())).length;return n?' · '+n+' to finish':'';})()}</span></summary>
     <div class="body" id="blocks">${S.blocks.map(blockEd).join('')}
-      <button class="btn btn-secondary" style="width:100%;justify-content:center" onclick="S.blocks.push({min:10,obj:'',title:'',note:'',cat:'',focus:'',lines:[]});up('practice',true);jumpBlock(S.blocks.length-1)">+ Add block</button>
+      <button class="btn btn-secondary" style="width:100%;justify-content:center" onclick="openBlockPicker()">+ Add block</button>
     </div>
   </details>
 
@@ -2101,9 +2158,7 @@ function taxEd(c,i){
 function blockEd(b,i){
   const n=S.blocks.length;
   return `<div class="blk">
-    <div class="head"><span class="idx">${String(i+1).padStart(2,'0')}</span><button class="ttl" onclick="jumpBlock(${i})" title="Show on the sheet">${esc(b.title)||'<span class="hint" style="margin:0">Untitled · name it on the sheet</span>'}</button><label class="mins"><input type="number" min="0" value="${num(b.min)}" oninput="S.blocks[${i}].min=this.value;up()" aria-label="Minutes"> min</label>
-      <button class="btn btn-ghost btn-sm" ${i===0?'disabled':''} onclick="mv(${i},-1)" title="Move up">↑</button>
-      <button class="btn btn-ghost btn-sm" ${i===n-1?'disabled':''} onclick="mv(${i},1)" title="Move down">↓</button>
+    <div class="head"><button class="ttl" onclick="jumpBlock(${i})" title="Show on the sheet">${esc(b.title)||'<span class="hint" style="margin:0">Untitled · name it on the sheet</span>'}</button><label class="mins"><input type="number" min="0" value="${num(b.min)}" oninput="S.blocks[${i}].min=this.value;up()" aria-label="Minutes"> min</label>
       <button class="btn btn-ghost btn-sm btn-danger" onclick="S.blocks.splice(${i},1);up('practice',true)" title="Delete block">✕</button></div>
     <div class="inner">
       <div class="g2" style="margin-bottom:8px">
@@ -2302,7 +2357,7 @@ function renderSheet(){if(S)syncTags(S);const ed=edOn();if(S&&!viewOn(RV))RV='bl
   sh.querySelectorAll('.call-line[data-player]').forEach(el=>el.addEventListener('click',e=>{if(document.getElementById('app').dataset.mode!=='manage')return;const id=el.dataset.player;const sec=posSections().find(x=>x.players.some(r=>r.id===id));if(sec)openPlayerRating(sec.name,id);}));
   sh.querySelectorAll('.dn').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();const [bi,j]=el.dataset.dn.split(':').map(Number);if(el.closest('.rail.obj'))openObjGrade(bi,j);else openDrillNote(bi,j);}));
   sh.querySelectorAll('.lk').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();if(el.tagName==='A')return;e.preventDefault();
-    if(el.dataset.refPlay){const pl=playsAll().find(x=>x.id===el.dataset.refPlay);if(pl){const refs=playRefs(pl);if(refs.length)openRefs(refs,pl.name);else{CT.targetBack=null;openCourt({title:pl.name,source:'Your playbook',playId:pl.id});}}}
+    if(el.dataset.refPlay){const pl=playsAll().find(x=>x.id===el.dataset.refPlay);if(pl)openPlayTree(pl.id);}
     else{const [bi,j]=el.dataset.refDrill.split(':').map(Number);const l=S.blocks[bi].lines[j];openRefs(drillRefs(l),l.text);}}));
   sh.querySelectorAll('.dt.tap').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();openActual(+el.dataset.bi);}));
   fitSheet();
@@ -2643,6 +2698,66 @@ function templateById(id){return starterTemplates().find(t=>t.id===id)||template
 function templateSummary(t){const mins=t.blocks.reduce((a,b)=>a+num(b.min),0);const n=t.blocks.reduce((a,b)=>a+(b.lines||[]).length,0);const cats={};t.blocks.forEach(b=>{if(b.cat)cats[b.cat]=(cats[b.cat]||0)+num(b.min);});const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c])=>c).join(', ');return `${t.blocks.length} blocks · ${mins} min · ${n} drills${top?' · '+top:''}`;}
 function templatesHtml(){const mine=templates();const row=t=>`<div class="tpl-r ${t.id===ST.defaultTemplate?'def':''}"><div><div class="n">${esc(t.name||'Untitled')}${t.id===ST.defaultTemplate?' <span class="micro" style="color:var(--accent)">default</span>':''}</div><div class="m">${esc(templateSummary(t))}</div></div><div class="a"><button class="btn btn-ghost btn-sm" onclick="ST.defaultTemplate=ST.defaultTemplate==='${t.id}'?'':'${t.id}';up('settings',true)" title="New practices start from the default template">${t.id===ST.defaultTemplate?'Default':'Make default'}</button><button class="btn btn-secondary btn-sm" onclick="applyTemplate('${t.id}')">Use</button>${t.builtin?'':`<button class="btn btn-ghost btn-sm btn-danger" onclick="delTemplate('${t.id}')" title="Delete template">✕</button>`}</div></div>`;
   return `<div class="tpl"><div class="tpl-g">My templates</div>${mine.length?mine.map(row).join(''):'<div class="hint" style="padding:4px 10px 8px">None yet. Save any practice as a template with the button below.</div>'}${starterTemplates().length?`<div class="tpl-g">Luceo starters</div>${starterTemplates().map(row).join('')}`:''}</div>`;}
+/* Block library: every block from every plan and session this team has, deduped, so a coach can mix and match whole blocks. */
+function blockKey(b){return ((b.title||'').trim().toLowerCase()+'|'+(b.lines||[]).map(l=>(l.text||'').trim().toLowerCase()).filter(Boolean).join('|'));}
+function blockLibrary(){const out=[],seen=new Set();const add=(b,src,kind)=>{if(!(b.title||'').trim()&&!(b.lines||[]).some(l=>(l.text||'').trim()))return;const k=blockKey(b);if(seen.has(k))return;seen.add(k);out.push({b,src,kind});};
+  templates().forEach(t=>(t.blocks||[]).forEach(b=>add(b,t.name,'plan')));
+  sorted().slice().reverse().forEach(p=>{if(S&&p.id===S.id)return;(p.blocks||[]).forEach(b=>add(b,label(p)+(p.meta.date?' · '+fmtDate(p.meta.date):''),'session'));});
+  return out;}
+function openBlockPicker(){if(!S)return;const lib=blockLibrary();const ov=document.createElement('div');ov.className='dlg-ov';let q='';
+  const row=(e,i)=>{const b=e.b;const n=(b.lines||[]).filter(l=>(l.text||'').trim());const inPlan=S.blocks.some(x=>blockKey(x)===blockKey(b));return `<div class="tpl-r bl-r"><div><div class="n">${esc(b.title||'Untitled block')}${inPlan?' <span class="micro" style="color:var(--ink-faint)">on this plan</span>':''}</div><div class="m">${num(b.min)} min · ${esc([b.cat,b.focus].filter(Boolean).join(' / ')||'no tags')} · ${n.length} drill${n.length===1?'':'s'} · ${e.kind==='plan'?'plan: ':''}${esc(e.src)}</div>${n.length?`<div class="bl-lines">${n.slice(0,4).map(l=>esc(l.text)).join(' · ')}${n.length>4?' · …':''}</div>`:''}</div><div class="a"><button class="btn btn-secondary btn-sm" data-add="${i}">Add</button></div></div>`;};
+  const render=()=>{const t=q.trim().toLowerCase();const list=lib.map((e,i)=>({e,i})).filter(({e})=>!t||[e.b.title,e.b.cat,e.b.focus,e.src,...(e.b.lines||[]).map(l=>l.text)].join(' ').toLowerCase().includes(t));
+    ov.querySelector('.bl-list').innerHTML=list.length?list.map(({e,i})=>row(e,i)).join(''):'<div class="hint" style="padding:10px">'+(lib.length?'Nothing matches.':'No blocks yet. Blocks from every plan and past session show up here.')+'</div>';};
+  ov.innerHTML=`<div class="dlg" style="max-width:620px"><div class="dlg-t">Add a block</div><div class="tpl-r bl-r bl-new"><div><div class="n">New block</div><div class="m">An empty block at the end of the plan. Name it on the sheet, then add drills.</div></div><div class="a"><button class="btn btn-primary btn-sm" data-new="1">New</button></div></div><div class="hint" style="margin:10px 0 6px">Or reuse one. Every block from your plans and past sessions is here; a copy goes to the end of this plan with its minutes, tags, side note and drills. Player groups and results do not come along. Add as many as you want.</div><input type="text" class="bl-q" placeholder="Search by block, drill, tag or plan" style="width:100%;margin-bottom:6px"><div class="tpl bl-list" style="max-height:46vh"></div><div class="dlg-b" style="margin-top:12px"><button class="btn btn-secondary btn-sm" data-r="0">Done</button></div></div>`;
+  ov.addEventListener('click',e=>{if(e.target.closest('[data-new]')){S.blocks.push({min:10,obj:'',title:'',note:'',cat:'',focus:'',lines:[]});up('practice',true);ov.remove();jumpBlock(S.blocks.length-1);return;}const a=e.target.closest('[data-add]');if(a){const src=lib[+a.dataset.add].b;const b=stripBlocks([src],false)[0];S.blocks.push(b);const prev=window.toast;window.toast=()=>{};try{applyBlocksToLibrary();}finally{window.toast=prev;}up('practice',true);render();toast('Added: '+(b.title||'block')+' ('+S.blocks.length+' blocks, '+total()+' min)');return;}
+    if(e.target.closest('[data-r]')||e.target===ov){ov.remove();if(S.blocks.length)jumpBlock(S.blocks.length-1);}});
+  ov.querySelector('.bl-q').addEventListener('input',ev=>{q=ev.target.value;render();});
+  document.body.appendChild(ov);render();ov.querySelector('.bl-q').focus();}
+/* Decision tree: a play broken down step by step. Rows top to bottom, slots across; each slot is a diagram on the court, connected to a slot in the row above with the question that splits them. */
+function playById(id){for(const sec of ST.playbook)for(const g of sec.groups){const p=g.plays.find(x=>x.id===id);if(p)return p;}return null;}
+function playTree(pl){if(!pl.tree||!Array.isArray(pl.tree.rows)){pl.tree={rows:[{id:uid(),label:'Start',nodes:[{id:uid(),tag:'',title:pl.name||'Start',note:'',question:'',parent:'',main:true,diagram:null}]},{id:uid(),label:'Wave 1',nodes:[]}]};}return pl.tree;}
+function treeDiagramHas(d){return !!(d&&((d.strokes||[]).length||(d.anim&&((d.anim.players||[]).length||(d.anim.moves||[]).length))||Object.keys(d.pucks||{}).length));}
+function playThumb(pl){const m=playMedia(pl);if(treeDiagramHas(m.diagram))return slotThumb(m.diagram);const svg=diagramFor(pl.name,pl.luceo);if(!svg)return '';const court=markupHalf().replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'').replace(/stroke="#333"/,'stroke="#111"');return `<svg viewBox="0 0 500 470" xmlns="http://www.w3.org/2000/svg"><rect width="500" height="470" fill="#fff"/>${court}${svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'')}</svg>`;}
+function nodeThumb(pl,n){if(n.main)return playThumb(pl);return treeDiagramHas(n.diagram)?slotThumb(n.diagram):'';}
+let TREE_T=null;
+function openPlayTree(id){const pl=playById(id);if(!pl)return;document.querySelectorAll('.tree-ov').forEach(x=>x.remove());const T=playTree(pl);const can=isHead()&&seasonEditable();
+  const ov=document.createElement('div');ov.className='tree-ov'+(can?' edit':'');
+  const nodeLabel=n=>(n.tag?n.tag+': ':'')+(n.title||'Untitled');
+  const nodeHtml=(n,ri)=>{const prev=ri>0?T.rows[ri-1].nodes:[];const th=nodeThumb(pl,n);
+    return `<div class="tn" data-node="${n.id}">
+      <div class="tn-head">${can&&!n.main?`<input class="tn-tag" value="${esc(n.tag||'')}" placeholder="OPEN / DENIED" data-f="tag">`:(n.tag?`<div class="tn-tag">${esc(n.tag)}</div>`:'')}${can?`<input class="tn-title" value="${esc(n.title||'')}" placeholder="What happens here" data-f="title">`:`<div class="tn-title">${esc(n.title||'Untitled')}</div>`}</div>
+      <div class="tn-th" title="${n.main?'The play itself':'Open this slot on the court'}">${th||`<div class="tn-empty">${can?'Open the slot and draw it':'No diagram yet'}</div>`}</div>
+      ${can?`<textarea class="tn-note" rows="2" placeholder="What the read is, who does what" data-f="note">${esc(n.note||'')}</textarea>`:(n.note?`<div class="tn-note">${esc(n.note)}</div>`:'')}
+      ${can?`<div class="tn-q"><span class="tn-ql">Question for the next row</span><input value="${esc(n.question||'')}" placeholder="Is the handoff available?" data-f="question"></div>`:''}
+      ${can&&!n.main&&prev.length?`<div class="tn-p"><span class="tn-ql">Comes from</span><select data-f="parent"><option value="">no arrow</option>${prev.map(x=>`<option value="${x.id}" ${x.id===n.parent?'selected':''}>${esc(nodeLabel(x))}</option>`).join('')}</select></div>`:''}
+      ${can&&!n.main?`<button class="rx tn-x" data-del="${n.id}" title="Remove slot">✕</button>`:''}
+    </div>`;};
+  const render=()=>{ov.innerHTML=`<div class="tree-top"><button class="btn btn-secondary btn-sm" data-r="close">Back to menu</button><div class="tree-name"><span class="micro">Decision tree</span>${esc(pl.name)}</div>${can?`<button class="btn btn-secondary btn-sm" data-r="row">+ Add row</button>`:'<span class="hint" style="margin:0">Read only. The head coach builds the tree.</span>'}</div>
+    <div class="tree-body"><div class="tree-rows">${T.rows.map((r,ri)=>`<div class="trow" data-row="${r.id}"><div class="trow-l">${can?`<input value="${esc(r.label||'')}" placeholder="Wave ${ri}" data-rf="label">`:`<span>${esc(r.label||'')}</span>`}${can&&ri>0?`<button class="rx" data-rowdel="${r.id}" title="Remove row">✕</button>`:''}</div><div class="trow-n">${r.nodes.map(n=>nodeHtml(n,ri)).join('')}${can&&ri>0?`<button class="tn-add" data-slot="${r.id}">+ Slot</button>`:''}</div></div>`).join('')}<svg class="tree-svg"></svg></div>
+    <div class="hint tree-hint">${can?'Each slot is a diagram. Open a slot to draw it on the court with the same tools as any diagram. Set where a slot comes from and write the question on the slot above; the arrows draw themselves.':'Tap a slot to see it on the court and play the animation.'}</div></div>`;
+    requestAnimationFrame(wires);};
+  const wires=()=>{const svg=ov.querySelector('.tree-svg'),host=ov.querySelector('.tree-rows');if(!svg||!host)return;const hr=host.getBoundingClientRect();svg.setAttribute('width',host.scrollWidth);svg.setAttribute('height',host.scrollHeight);svg.setAttribute('viewBox',`0 0 ${host.scrollWidth} ${host.scrollHeight}`);
+    const rect=id=>{const el=ov.querySelector(`.tn[data-node="${id}"]`);if(!el)return null;const r=el.getBoundingClientRect();return {x:r.left-hr.left,y:r.top-hr.top,w:r.width,h:r.height};};
+    const byId={};T.rows.forEach(r=>r.nodes.forEach(n=>byId[n.id]=n));const groups={};
+    T.rows.forEach(r=>r.nodes.forEach(n=>{if(n.parent&&byId[n.parent]){(groups[n.parent]=groups[n.parent]||[]).push(n.id);}}));
+    let out=`<defs><marker id="tarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs>`;
+    Object.entries(groups).forEach(([pid,kids])=>{const P=rect(pid);if(!P)return;const px=P.x+P.w/2,py=P.y+P.h;const ks=kids.map(rect).filter(Boolean);if(!ks.length)return;const topY=Math.min(...ks.map(k=>k.y));const midY=py+(topY-py)*0.5;
+      out+=`<path d="M${px},${py} V${midY}" class="tw"/>`;const xs=ks.map(k=>k.x+k.w/2);const minX=Math.min(px,...xs),maxX=Math.max(px,...xs);if(ks.length>1||Math.abs(xs[0]-px)>2)out+=`<path d="M${minX},${midY} H${maxX}" class="tw"/>`;
+      ks.forEach(k=>{const kx=k.x+k.w/2;out+=`<path d="M${kx},${midY} V${k.y-2}" class="tw" marker-end="url(#tarr)"/>`;});
+      const q=(byId[pid].question||'').trim();if(q){const qy=py+(midY-py)*0.5;out+=`<path d="M${px},${qy-6} l6,6 l-6,6 l-6,-6 z" class="tq"/>`;const tx=px+14;out+=`<text x="${tx}" y="${qy+4}" class="tqt">${esc(q)}</text>`;}});
+    svg.innerHTML=out;};
+  const save=()=>{clearTimeout(TREE_T);TREE_T=setTimeout(()=>persist('settings'),400);};
+  ov.addEventListener('input',e=>{const f=e.target.dataset.f,rf=e.target.dataset.rf;if(rf){const row=T.rows.find(r=>r.id===e.target.closest('.trow').dataset.row);if(row){row[rf]=e.target.value;save();}return;}if(!f)return;const n=findNode(e.target.closest('.tn').dataset.node);if(!n)return;n[f]=e.target.value;save();if(f==='question')wires();});
+  ov.addEventListener('change',e=>{if(e.target.dataset.f==='parent'){const n=findNode(e.target.closest('.tn').dataset.node);if(n){n.parent=e.target.value;save();wires();}}});
+  const findNode=id=>{for(const r of T.rows){const n=r.nodes.find(x=>x.id===id);if(n)return n;}return null;};
+  ov.addEventListener('click',async e=>{const b=e.target.closest('[data-r]');if(b){if(b.dataset.r==='close'){ov.remove();return;}if(b.dataset.r==='row'){T.rows.push({id:uid(),label:'Wave '+T.rows.length,nodes:[]});persist('settings');render();return;}}
+    const sl=e.target.closest('[data-slot]');if(sl){const row=T.rows.find(r=>r.id===sl.dataset.slot);const ri=T.rows.indexOf(row);const prev=ri>0?T.rows[ri-1].nodes:[];row.nodes.push({id:uid(),tag:'',title:'',note:'',question:'',parent:prev.length===1?prev[0].id:'',diagram:null});persist('settings');render();return;}
+    const dl=e.target.closest('[data-del]');if(dl){if(!await ask('Remove this slot and its diagram?'))return;T.rows.forEach(r=>{r.nodes=r.nodes.filter(n=>n.id!==dl.dataset.del);r.nodes.forEach(n=>{if(n.parent===dl.dataset.del)n.parent='';});});persist('settings');render();return;}
+    const rd=e.target.closest('[data-rowdel]');if(rd){const row=T.rows.find(r=>r.id===rd.dataset.rowdel);if(!row)return;if(row.nodes.length&&!await ask(`Remove this row and its ${row.nodes.length} slot${row.nodes.length===1?'':'s'}?`))return;const ids=new Set(row.nodes.map(n=>n.id));T.rows=T.rows.filter(r=>r!==row);T.rows.forEach(r=>r.nodes.forEach(n=>{if(ids.has(n.parent))n.parent='';}));persist('settings');render();return;}
+    const th=e.target.closest('.tn-th');if(th){const n=findNode(th.closest('.tn').dataset.node);if(!n)return;ov.remove();CT.targetBack=()=>openPlayTree(pl.id);
+      if(n.main){const m=playMedia(pl);if(can){if(!m.diagram)m.diagram={strokes:[],full:false,pucks:{},v:2};openCourt({title:pl.name,source:'Your playbook'},m.diagram);}else{const refs=playRefs(pl);if(refs.length)openRefs(refs,pl.name);else openCourt({title:pl.name,source:'Your playbook',playId:pl.id});}return;}
+      if(!n.diagram)n.diagram={strokes:[],full:false,pucks:{},v:2};openCourt({title:(n.tag?n.tag+': ':'')+(n.title||pl.name),source:pl.name},can?n.diagram:Object.assign({},n.diagram,{ro:true}));return;}});
+  window.addEventListener('resize',wires);document.body.appendChild(ov);render();}
 function isLuceoPlan(id){return TEAM_TEMPLATES.some(x=>x.tpl.id===id)||/^starter-/.test(id||'');}
 function sessionHasResults(p){return Object.values((p&&p.results)||{}).some(b=>b&&(Object.keys(b.calls||{}).length||Object.keys(b.objGrades||{}).length||Object.keys(b.drills||{}).length||Object.keys(b.drillNotes||{}).length||((b.ratings||{}).rated||[]).length||Object.values(b.reflect||{}).some(v=>v)));}
 function planOptionsHtml(){const all=templates();const luceo=all.filter(t=>isLuceoPlan(t.id)),mine=all.filter(t=>!isLuceoPlan(t.id));const cur=S&&S.planId&&all.some(t=>t.id===S.planId)?S.planId:'';
