@@ -1174,7 +1174,7 @@ a.lk,a.lk-btn{color:inherit}
 .ob-tc.lead b{color:var(--team)}
 .ob-tb{width:30px;height:30px;border:1px solid var(--border-color);border-radius:var(--radius);background:var(--bg-2);color:var(--ink);font-size:16px;line-height:1;padding:0;cursor:pointer}
 .ob-tb:disabled{opacity:.35;cursor:default}
-.pl-row{display:grid;grid-template-columns:28px 28px minmax(0,1fr) repeat(6,minmax(44px,60px));gap:6px;align-items:center;padding:5px 4px;border-bottom:1px solid var(--border-soft-color);font-size:10pt}
+.pl-row{display:grid;grid-template-columns:28px 28px minmax(0,1fr) repeat(5,minmax(44px,60px));gap:6px;align-items:center;padding:5px 4px;border-bottom:1px solid var(--border-soft-color);font-size:10pt}
 .rail.pl .pl-row:last-child{border-bottom:none}
 .pl-head{font-family:var(--font-mono);font-size:6.5pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);align-items:end;padding:2px 4px 4px}
 .pl-c{text-align:center;line-height:1.2}.pl-a{display:none}
@@ -1183,14 +1183,20 @@ a.lk,a.lk-btn{color:inherit}
 .sk-chip{position:relative;height:26px;min-width:0;border:1px solid var(--border-color);border-radius:var(--radius);background:transparent;color:var(--ink-faint);font-family:var(--font-mono);font-size:10pt;font-weight:700;padding:0;cursor:pointer}
 .sk-chip.on{background:var(--bg-3);color:var(--ink);border-color:var(--border-hi-color)}
 .sk-chip.nt::after{content:'';position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:var(--team)}
-.sk-chip.int{font-size:8.5pt}.sk-chip.int.on{color:var(--team)}
-.rs-num{width:36px;font-size:11px;padding:2px 4px;text-align:center}
+.sh-rail.cols .rail.re .rc,.rail.re .rc{columns:1}
+.rail.re .rc .call-line{gap:10px;padding:6px 4px}
+.rail.re .rc .call-line input.rs-num{flex:0 0 44px;width:44px;font-family:var(--font-mono);font-size:12px;font-weight:700;padding:4px 2px;text-align:center}
+.rail.re .rc .call-line .cl-n{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5pt;cursor:text}
+.rail.re .rc .call-line select.rs-sel{flex:0 0 200px;width:200px;max-width:200px;font-size:12px;padding:4px 6px}
+.rail.re .rc .call-line .rx{opacity:.45;margin-left:0;flex:none}
+.rail.re .rc .call-line:hover .rx{opacity:1}
+@media (max-width:700px){.rail.re .rc .call-line select.rs-sel{flex-basis:120px;width:120px;max-width:120px}}
 .sk-row{padding:10px 2px 12px;border-bottom:1px solid var(--border-soft-color)}
 .sk-row.focus{box-shadow:inset 3px 0 0 var(--team);padding-left:10px}
 .sk-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
 .sk-l{font-weight:700}
 .sk-row .obj-note{width:100%;margin-top:8px}
-@media (max-width:700px){.pl-row{grid-template-columns:24px 20px minmax(64px,1fr) repeat(6,34px);gap:4px;font-size:9pt}.pl-f{display:none}.pl-a{display:inline}.sk-chip.int{font-size:7pt}}
+@media (max-width:700px){.pl-row{grid-template-columns:24px 20px minmax(64px,1fr) repeat(5,34px);gap:4px;font-size:9pt}.pl-f{display:none}.pl-a{display:inline}}
 .app[data-archived="1"] .ob-tb{pointer-events:none;opacity:.5}
 .pdf-list .pb-shm{font-family:var(--font-mono);font-size:9pt;font-weight:700;margin-right:10px}
 .pdf-list .pb-row.pb-meta{display:grid;grid-template-columns:.85in minmax(0,1fr);gap:14px;align-items:baseline;padding:4px 0;border-bottom:1px solid #ddd}
@@ -1739,7 +1745,7 @@ function playsAll(){const out=[];ST.playbook.forEach(sec=>sec.groups.forEach(g=>
 function playName(id){const p=playsAll().find(x=>x.id===id);return p?p.name:'(deleted play)';}
 const menu=()=>{if(!S)return [];if(!Array.isArray(S.menu))S.menu=[];return S.menu;};
 let RV='blocks';try{RV=localStorage.getItem('luceo.railView')||'blocks';}catch(e){}if(!['blocks','obj','plays','players'].includes(RV))RV='blocks';
-const VIEW_DEFS=[['obj','Objectives','One card per drill: its objective and its full description (setup, rotation, coaches, how it runs, rules, what wins, coaching points). The description is saved with the drill. In Manage each objective is graded A to D with a note, and the grades feed the Track page.'],['terms','Terminology','The vocabulary for this practice: sections of terms, each with a definition, so the staff and the players call things the same way. Written on the sheet, read on the court in Manage.'],['plays','Play menu','The calls you will run today, by section of your playbook. On the court, tap a call to open its diagram; reps and grades are recorded from the chart icon.'],['players','Players','One row per player: headshot, number, name, five skill ratings and intangibles. Skill ratings are 1 to 10, carry over from practice to practice and are changed when the evidence changes. Intangibles are rated per practice in Manage.']];
+const VIEW_DEFS=[['obj','Objectives','One card per drill: its objective and its full description (setup, rotation, coaches, how it runs, rules, what wins, coaching points). The description is saved with the drill. In Manage each objective is graded A to D with a note, and the grades feed the Track page.'],['terms','Terminology','The vocabulary for this practice: sections of terms, each with a definition, so the staff and the players call things the same way. Written on the sheet, read on the court in Manage.'],['plays','Play menu','The calls you will run today, by section of your playbook. On the court, tap a call to open its diagram; reps and grades are recorded from the chart icon.'],['players','Players','A quick reference while you coach: one row per player with headshot, number, name and five skill ratings. Ratings are 1 to 10, carry over from practice to practice and are changed when the evidence changes. Tap a rating to change it or add a note. In Manage, the chart icon on a section rates intangibles for this practice; those show in the player reports in Track.']];
 function views(){if(!S)return {obj:true,plays:true,players:true,terms:true};if(!S.views)S.views={obj:true,plays:true,players:true,terms:true};if(S.views.terms===undefined)S.views.terms=true;return S.views;}
 function terms(){if(!S)return [];if(!Array.isArray(S.terms))S.terms=[];return S.terms;}
 function jumpTerms(i,j){setRailView('terms');edFocus(j==null?'terms.'+i+'.name':'terms.'+i+'.items.'+j+'.term');}
@@ -1773,11 +1779,10 @@ function openSkills(id,focusK){document.querySelectorAll('.dlg-ov.sec-tally').fo
     ov.querySelectorAll('[data-skn]').forEach(ta=>ta.addEventListener('input',()=>{const o=skillSlot(id,ta.dataset.skn);if(!o)return;o.note=ta.value;clearTimeout(tm);tm=setTimeout(()=>{persist('settings');renderSheet();},500);}));};
   ov.addEventListener('click',e=>{const b=e.target.closest('[data-skv]');if(b){setSkill(id,b.dataset.skv,+b.dataset.v);render();return;}if(e.target.closest('[data-r="0"]')||e.target===ov){clearTimeout(tm);persist('settings');renderSheet();ov.remove();}});
   render();document.body.appendChild(ov);if(focusK){const el=ov.querySelector(`.sk-row[data-sk="${focusK}"]`);if(el){el.classList.add('focus');el.scrollIntoView({block:'nearest'});}}}
-function openBehavior(id){if(document.getElementById('app').dataset.mode!=='manage'){toast('Intangibles are rated per practice. Open Manage to rate this one.');return;}const sec=posSections().find(x=>x.players.some(r=>r.id===id));if(sec)openPlayerRating(sec.name,id);}
 function playersRailHtml(mg){const secs=posSections();if(!secs.length)return '<div class="rail-empty">No players yet. Add them in Team › Roster.</div>';
-  const head=`<div class="pl-row pl-head"><span></span><span>#</span><span>Player</span>${SKILLS.map(([k,l,a])=>`<span class="pl-c"><span class="pl-f">${l}</span><span class="pl-a">${a}</span></span>`).join('')}<span class="pl-c" title="Preparation, compete level, communication, focus, execution. Rated per practice."><span class="pl-f">Intangibles</span><span class="pl-a">INT</span></span></div>`;
-  return secs.map(sec=>`<div class="rail pl"><div class="rt">${esc(sec.name)}${mg?`<button class="rt-ex" data-psec="${esc(sec.name)}" title="Rate intangibles for ${esc(sec.name)}" aria-label="Rate intangibles for ${esc(sec.name)}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 12V7M8 12V4M13 12V9"/><path d="M2 13.5h12"/></svg></button>`:''}</div>${head}${sec.players.map(r=>{const pct=ratingPct((my().ratings.players||{})[r.id]);
-    return `<div class="pl-row">${headshotHtml(r.id)}<span class="pl-num">${esc(r.num||'')}</span><span class="pl-name">${esc(r.name)}</span>${SKILLS.map(([k,l])=>{const o=skillOf(r,k);return `<button class="sk-chip ${o.v?'on':''} ${(o.note||'').trim()?'nt':''}" onclick="openSkills('${r.id}','${k}')" title="${l}: ${o.v?o.v+' of 10':'not rated yet'}" aria-label="${l} for ${esc(r.name)}: ${o.v?o.v+' of 10':'not rated yet'}">${o.v||'–'}</button>`;}).join('')}<button class="sk-chip int ${pct!==null?'on':''}" onclick="openBehavior('${r.id}')" title="Intangibles for this practice" aria-label="Intangibles for ${esc(r.name)}">${pct!==null?pct+'%':'–'}</button></div>`;}).join('')}</div>`).join('');}
+  const head=`<div class="pl-row pl-head"><span></span><span>#</span><span>Player</span>${SKILLS.map(([k,l,a])=>`<span class="pl-c"><span class="pl-f">${l}</span><span class="pl-a">${a}</span></span>`).join('')}</div>`;
+  return secs.map(sec=>`<div class="rail pl"><div class="rt">${esc(sec.name)}${mg?`<button class="rt-ex" data-psec="${esc(sec.name)}" title="Rate intangibles for ${esc(sec.name)}" aria-label="Rate intangibles for ${esc(sec.name)}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 12V7M8 12V4M13 12V9"/><path d="M2 13.5h12"/></svg></button>`:''}</div>${head}${sec.players.map(r=>{
+    return `<div class="pl-row">${headshotHtml(r.id)}<span class="pl-num">${esc(r.num||'')}</span><span class="pl-name">${esc(r.name)}</span>${SKILLS.map(([k,l])=>{const o=skillOf(r,k);return `<button class="sk-chip ${o.v?'on':''} ${(o.note||'').trim()?'nt':''}" onclick="openSkills('${r.id}','${k}')" title="${l}: ${o.v?o.v+' of 10':'not rated yet'}" aria-label="${l} for ${esc(r.name)}: ${o.v?o.v+' of 10':'not rated yet'}">${o.v||'–'}</button>`;}).join('')}</div>`;}).join('')}</div>`).join('');}
 const OBJ_ICON='<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 12V7M8 12V4M13 12V9"/><path d="M2 13.5h12"/></svg>';
 const NOTE_ICON='<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5l2 2L5 13l-3 1 1-3z"/><path d="M10 4l2 2"/></svg>';
 function objGrade(k){return (my().objGrades||{})[k]||'';}
