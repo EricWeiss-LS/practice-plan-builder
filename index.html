@@ -1238,8 +1238,8 @@ body.dc-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .dc-bt{font-family:var(--font-mono);font-size:8pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--team)}
 .dc-bn{font-size:9pt;color:var(--ink-dim)}
 .dc-bh .rt-ex{margin-left:auto}
-.dc-bl{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px}
-.dc-chip{flex:none;display:flex;align-items:center;gap:8px;padding:5px 8px 5px 5px;border:1px solid var(--border-color);border-radius:var(--radius);background:var(--bg);cursor:grab;touch-action:pan-x;user-select:none;-webkit-user-select:none;font-size:9pt;color:var(--ink-dim);white-space:nowrap}
+.dc-bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;padding:2px}.dc-bl .dc-chip{min-width:0}.dc-bl .dc-cnm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dc-chip{flex:none;display:flex;align-items:center;gap:8px;padding:5px 8px 5px 5px;border:1px solid var(--border-color);border-radius:var(--radius);background:var(--bg);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:9pt;color:var(--ink-dim);white-space:nowrap}
 .dc-chip b{font-family:var(--font-display);font-weight:400;text-transform:uppercase;color:var(--ink)}
 .dc-chip .dc-ph{width:26px;height:28px}
 .dc-chip .dc-ph>span{font-size:8px}
@@ -1932,6 +1932,8 @@ function depth(){let D=ST.depth;if(!D||!Array.isArray(D.cols)||!D.cols.length||!
   D.charts.forEach(ch=>{if(!ch.slots||typeof ch.slots!=='object')ch.slots={};D.cols.forEach(c=>{const a=Array.isArray(ch.slots[c.id])?ch.slots[c.id]:[];ch.slots[c.id]=DEPTH_ROWS.map((_,i)=>{const id=a[i]||null;if(!id||!live.has(id)||seen.has(id))return null;seen.add(id);return id;});});});
   return D;}
 let DC_CUR='';try{DC_CUR=localStorage.getItem('luceo.depthChart')||'';}catch(e){}
+/* Column headers belong to each chart: Team Colt and Team Zach name their own positions. A chart that has not named a column shows the shared name. */
+function depthColName(ch,c){const n=ch&&ch.names&&ch.names[c.id];return n!=null?n:c.name;}
 function depthChart(){const D=depth();return D.charts.find(c=>c.id===DC_CUR)||D.charts[0];}
 function depthPick(id){DC_CUR=id;try{localStorage.setItem('luceo.depthChart',id);}catch(e){}renderSheet();}
 function depthFind(pid){const D=depth();for(const ch of D.charts)for(const c of D.cols){const i=ch.slots[c.id].indexOf(pid);if(i>=0)return {ch,col:c,row:i};}return null;}
@@ -1966,7 +1968,7 @@ function playersRailHtml(mg,ed){
   if(!ST.roster.length)return '<div class="rail-empty">No players yet. Add them in Team › Roster; they appear in the Bench / Unassigned row, ready to drag into the chart.'+(ed?' <button class="lk-btn" onclick="openRoster()">Open the roster</button>':'')+'</div>';
   const D=depth();const ch=depthChart();const byId=id=>ST.roster.find(r=>r.id===id);const pl=depthPlaced();const bench=ST.roster.filter(r=>!pl.has(r.id));let placed=0,open=0;
   const cols=D.cols.map((c,ci)=>{const a=ch.slots[c.id];const n=a.filter(Boolean).length;placed+=n;open+=a.length-n;
-    return `<div class="dc-col"><div class="dc-ch">${ed?edHtml('span','dc-cn','dcol.'+ci+'.name',c.name,'Position'):`<span class="dc-cn">${esc(c.name)}</span>`}<span class="dc-ct">${n}/${a.length}</span></div>${a.map((id,ri)=>{const r=id&&byId(id);return `<div class="dc-slot ${r?'':'open'}" data-slot="${ch.id}|${c.id}|${ri}">${r?dcCard(r,DEPTH_ROWS[ri]):`<span class="dc-plus">+</span><span class="dc-tx"><span class="dc-dl">${DEPTH_ROWS[ri]}</span><span class="dc-os">Open slot</span><span class="dc-oh">Drag a player here</span></span>`}</div>`;}).join('')}</div>`;}).join('');
+    return `<div class="dc-col"><div class="dc-ch">${ed?edHtml('span','dc-cn','dcol.'+ci+'.name',depthColName(ch,c),'Position'):`<span class="dc-cn">${esc(depthColName(ch,c))}</span>`}<span class="dc-ct">${n}/${a.length}</span></div>${a.map((id,ri)=>{const r=id&&byId(id);return `<div class="dc-slot ${r?'':'open'}" data-slot="${ch.id}|${c.id}|${ri}">${r?dcCard(r,DEPTH_ROWS[ri]):`<span class="dc-plus">+</span><span class="dc-tx"><span class="dc-dl">${DEPTH_ROWS[ri]}</span><span class="dc-os">Open slot</span><span class="dc-oh">Drag a player here</span></span>`}</div>`;}).join('')}</div>`;}).join('');
   const tabs=D.charts.length>1?`<div class="dc-tabs">${D.charts.map(c=>`<button class="${c.id===ch.id?'on':''}" onclick="depthPick('${c.id}')">${esc(c.name)}</button>`).join('')}</div>`:'<span class="dc-title">Depth chart</span>';
   const chip=r=>{const [f,l]=dcName(r.name);return `<div class="dc-chip" data-dp="${r.id}" role="button" tabindex="0" aria-label="${esc(r.name)}, unassigned. Press to open ratings, drag to place.">${dcPhoto(r)}<span class="dc-cnm">${esc(l?f:'')} <b>${esc(l||f)}</b></span>${roleBadge(r)}</div>`;};
   return `<div class="dc"><div class="dc-head">${tabs}<span class="dc-stats">${placed} placed · ${bench.length} bench · ${open} open</span></div>
@@ -2612,7 +2614,7 @@ function editorRefresh(){const open={},po={},sc=document.getElementById('editor'
 // In-place editing on the sheet (Build mode). Free text lives on the sheet; the left column adds and navigates.
 function edOn(){return !!S&&document.getElementById('app').dataset.mode==='build'&&seasonEditable()&&isHeadOrNone();}
 function edHtml(tag,cls,path,val,ph){return `<${tag} class="${cls} sh-ed" contenteditable="plaintext-only" spellcheck="false" data-ed="${path}" data-ph="${esc(ph)}">${esc(val||'')}</${tag}>`;}
-function edSet(path,val){const p=path.split('.');if(p[0]==='pb'){ST.playbook[+p[1]].name=val;return;}if(p[0]==='rsec'){rosterSecs()[+p[1]].name=val;return;}if(p[0]==='dcol'){const c=depth().cols[+p[1]];if(c)c.name=val;return;}if(p[0]==='roster'){ST.roster[+p[1]].name=val;return;}if(p[0]==='kf'){const k=kf();if(p[1]==='text')k.text=val;else k.bullets[+p[2]]=val;return;}let o=S;for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=val;if(p[0]==='blocks'&&p[2]==='lines')drillSync(+p[1],+p[3]);}
+function edSet(path,val){const p=path.split('.');if(p[0]==='pb'){ST.playbook[+p[1]].name=val;return;}if(p[0]==='rsec'){rosterSecs()[+p[1]].name=val;return;}if(p[0]==='dcol'){const D=depth(),c=D.cols[+p[1]];if(c){if(D.charts.length>1){const ch=depthChart();(ch.names=ch.names||{})[c.id]=val;}else c.name=val;}return;}if(p[0]==='roster'){ST.roster[+p[1]].name=val;return;}if(p[0]==='kf'){const k=kf();if(p[1]==='text')k.text=val;else k.bullets[+p[2]]=val;return;}let o=S;for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=val;if(p[0]==='blocks'&&p[2]==='lines')drillSync(+p[1],+p[3]);}
 let ED_T=null;
 function edFlush(path){clearTimeout(ED_T);ED_T=null;persist('practice');if(path&&(/\.lines\./.test(path)||/^(pb|rsec|roster|dcol)\./.test(path)))persist('settings');editorRefresh();renderLib();}
 function edFocus(path,retry){const el=document.querySelector(`#sheet [data-ed="${path}"]`);if(!el){if(!retry)setTimeout(()=>edFocus(path,true),0);return;}el.scrollIntoView({block:'center',behavior:'smooth'});el.focus();try{const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);}catch(e){}}
