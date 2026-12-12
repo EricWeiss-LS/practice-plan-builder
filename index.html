@@ -549,8 +549,36 @@ input.mono,textarea.mono{font-family:var(--font-mono);font-size:12px}
 .ln-main .cb{flex:1}
 .ln-f .cb{flex:1}.ln-f .cb input{width:100%}
 .libpane{display:none}
+/* Drills library */
+.lp-tools.lp-tools-d{display:flex;gap:8px;align-items:center;margin-bottom:14px}.lp-tools-d>input{flex:1;min-width:0;padding:10px 12px;font-size:14px}.lp-vw button{padding:8px 14px;font-size:12px}
+.ci{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:var(--radius);background:color-mix(in srgb,var(--cc) 20%,var(--bg));border:1px solid color-mix(in srgb,var(--cc) 55%,transparent);color:var(--cc)}.ci svg{width:20px;height:20px;display:block}.ci b{font-family:var(--font-display);font-size:15px;font-weight:400}.ci.ci-all{--cc:var(--ink-dim)}
+.dl-cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.dl-cat{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border:1px solid var(--border-color);border-radius:var(--radius-md);background:var(--bg-2);color:var(--ink-dim);cursor:pointer;font:inherit;font-size:13px;font-weight:600}
+.dl-cat:hover{border-color:var(--border-hi-color);color:var(--ink)}.dl-cat.on{border-color:var(--blue);background:var(--blue-soft);color:var(--ink)}
+.dl-cc,.dl-chip span,.dl-gh i{font-family:var(--font-mono);font-size:11px;font-style:normal;font-weight:400;color:var(--ink-faint)}
+.dl-fr{display:grid;grid-template-columns:78px 1fr;gap:8px;align-items:center;margin-bottom:8px}.dl-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dl-chip{display:inline-flex;gap:6px;align-items:center;padding:5px 10px;border:1px solid var(--border-color);border-radius:var(--radius);background:none;color:var(--ink-dim);font:inherit;font-size:12px;cursor:pointer}
+.dl-chip:hover{border-color:var(--border-hi-color);color:var(--ink)}.dl-chip.on{border-color:var(--blue);background:var(--blue-soft);color:var(--ink)}
+.dl-sum{display:flex;gap:12px;align-items:center;margin:14px 0 10px;padding-top:12px;border-top:1px solid var(--border-color);font-size:13px;color:var(--ink-dim)}.dl-sum b{color:var(--ink)}
+.dl-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}.dl-wrap.sel{grid-template-columns:minmax(0,1fr) 400px}
+.dl-gh{display:flex;align-items:center;gap:10px;margin:18px 0 8px;font-family:var(--font-display);font-size:15px;color:var(--ink)}.dl-main>.dl-gh:first-child{margin-top:4px}.dl-gh .ci{width:24px;height:24px}.dl-gh .ci svg{width:15px;height:15px}.dl-gh .ci b{font-size:11px}
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.dl-card{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:12px;row-gap:10px;align-items:center;text-align:left;padding:12px;min-height:92px;border:1px solid var(--border-color);border-radius:var(--radius-md);background:var(--bg-2);color:var(--ink);font:inherit;cursor:pointer}
+.dl-card:hover{border-color:var(--border-hi-color);background:var(--bg-3)}.dl-card.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.dl-nm{font-size:14px;font-weight:600;line-height:1.25}.dl-meta{grid-column:1/-1;align-self:end;display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--ink-dim)}.dl-meta i{font-family:var(--font-mono);font-style:normal;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint)}
+.dl-tw{overflow-x:auto;border:1px solid var(--border-color);border-radius:var(--radius-md);background:var(--bg-2)}
+.dl-tbl{width:100%;border-collapse:collapse;font-size:13px}.dl-tbl th{font-family:var(--font-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;font-weight:400;color:var(--ink-faint);text-align:left;padding:10px;border-bottom:1px solid var(--border-color);white-space:nowrap}
+.dl-tbl td{padding:7px 10px;border-bottom:1px solid var(--border-soft-color);color:var(--ink-dim);vertical-align:middle}.dl-tbl tr:last-child td{border-bottom:none}.dl-tbl td.nm{color:var(--ink);font-weight:600;white-space:nowrap}.dl-tbl td.ob{max-width:380px}.dl-tbl .n{text-align:right;font-family:var(--font-mono)}
+.dl-tbl tbody tr{cursor:pointer}.dl-tbl tbody tr:hover{background:var(--bg-3)}.dl-tbl tbody tr.on{background:var(--blue-soft)}.dl-tbl .ci{width:26px;height:26px}.dl-tbl .ci svg{width:16px;height:16px}.dl-tbl .ci b{font-size:12px}.dl-tbl td:first-child,.dl-tbl th:first-child{width:38px;padding-right:0}
+.dl-det{position:sticky;top:0;max-height:calc(100dvh - 190px);overflow-y:auto;border:1px solid var(--border-color);border-radius:var(--radius-md);background:var(--bg-2);padding:16px}
+.dl-dh{display:grid;grid-template-columns:34px minmax(0,1fr) 28px;gap:12px;align-items:start;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--border-color)}.dl-dt h3{font-family:var(--font-display);font-size:17px;font-weight:400;margin:0 0 4px;line-height:1.2}
+.dl-path{font-size:12px;color:var(--ink-dim)}.dl-path i{font-style:normal;color:var(--ink-faint)}.dl-sec{margin-bottom:14px;font-size:13px;line-height:1.5}.dl-obj{margin-top:4px;color:var(--ink)}
+.dl-thumb{margin-bottom:14px;border:1px solid var(--border-color);border-radius:var(--radius);overflow:hidden;line-height:0}.dl-thumb svg{width:100%;height:auto;display:block}
+.dl-use{font-size:12px;color:var(--ink-faint);margin-bottom:12px}.dl-act{display:flex;gap:6px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border-color)}
+@media (max-width:1000px){.dl-wrap.sel{grid-template-columns:minmax(0,1fr)}.dl-det{position:static;max-height:none;order:-1}.lp-tools.lp-tools-d{flex-wrap:wrap}.lp-tools-d>input{flex-basis:100%}}
+
 .app[data-pane="lib"] .paper-wrap,.app[data-pane="lib"] .live{display:none}
-.app[data-pane="lib"] .libpane{display:block;max-width:1100px;margin:0 auto}
+.app[data-pane="lib"] .libpane{display:block}.app[data-pane="lib"] .main{grid-template-columns:1fr}.app[data-pane="lib"] .editor{display:none!important}.app[data-pane="lib"] .stage{display:block!important}.lp-tog{display:inline-flex;border:1px solid var(--border-color);border-radius:var(--radius);overflow:hidden}.lp-tog button{padding:9px 18px;font-size:13px;font-weight:600;color:var(--ink-dim);background:none;border:none;border-right:1px solid var(--border-color);cursor:pointer}.lp-tog button:last-child{border-right:none}.lp-tog button.on{background:var(--bg-4);color:var(--ink)}.lp-tog button span{font-family:var(--font-mono);font-size:11px;color:var(--ink-faint);margin-left:4px}
 .lp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s4)}
 .lp-head h2{font-family:var(--font-display);font-size:20px;letter-spacing:-.02em;margin:0}
 .lp-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:var(--s4);align-items:start}
@@ -2556,17 +2584,91 @@ async function taxDelFocus(ci,fi){const c=ST.taxonomy[ci],f=c.focuses[fi];const 
 async function taxDelCat(ci){const c=ST.taxonomy[ci];const n=drills().filter(d=>d.cat===c.name).length;if(!await ask(n?`Delete category "${c.name}" and its ${c.focuses.length} focus${c.focuses.length===1?'':'es'}? Its ${n} drill${n===1?'':'s'} become untagged. Older practices keep their tags.`:`Delete category "${c.name}"?`))return;drills().forEach(d=>{if(d.cat===c.name){d.cat='';d.focus='';}});ST.taxonomy.splice(ci,1);up('settings',true);}
 function drillCreateIn(ci,fi,name){const c=ST.taxonomy[ci],f=c&&c.focuses[fi];if(!f)return;drillCreate(c.name,f.name,name);}
 function drillCreate(cat,focus,name){name=(name||'').trim();if(!name)return;if(drillFind(name)){toast('That drill already exists.');return;}taxEnsure(cat,focus);drills().push({id:uid(),name,cat,focus,sub:'',obj:''});up('settings',true);}
-function renderDrillRows(){const el=document.getElementById('drRows');if(el)el.innerHTML=drillRowsHtml();}
+/* ── Drills library screen ──────────────────────────────────────
+   Drills are the centre of the page: a grid of cards or a table, narrowed by search and by Category, then Focus, then Sub-focus.
+   Selecting a drill opens its details beside the list. The category tree (rename, add, delete) sits behind "Edit categories". */
+let DV='grid';try{DV=localStorage.getItem('luceo.drillView')==='table'?'table':'grid';}catch(e){}
+let DF={cat:'',focus:'',sub:''},DSEL='',DTAX=false;
+const DNONE='\u0001none';
+const CAT_ART={
+  offense:{c:'#E85D2C',p:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'},
+  defense:{c:'#3B82C4',p:'<path d="M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.900-7.500-9.500V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/>'},
+  live:{c:'#1F9D55',p:'<path d="M3 8h13M12.500 4.500L16 8l-3.500 3.500"/><path d="M21 16H8M11.500 12.500L8 16l3.500 3.500"/>'},
+  warmup:{c:'#E8B14A',p:'<path d="M12 3c.5 3.500 4.500 5.500 4.500 10a4.500 4.500 0 01-9 0c0-1.800.8-3 1.800-4 .2 1.500 1 2.300 1.700 2.500C10.500 8.500 10.500 5.500 12 3z"/>'},
+  shooting:{c:'#8B5CF6',p:'<circle cx="6.500" cy="16.500" r="3.500"/><path d="M9 13c1-6 7-8.500 11-4" stroke-dasharray="1.500 3"/><path d="M15.500 12h6M16.500 12l1 6h3l1-6"/>'},
+  conditioning:{c:'#D64545',p:'<path d="M13 2L5 13.500h5.500L9.500 22 18 10h-5.500z"/>'},
+  rebounding:{c:'#2BA6A6',p:'<path d="M5 8h14M7 8l1.500 8h7L17 8"/><path d="M12 22v-4M9.500 20.500L12 18l2.500 2.500"/>'},
+  film:{c:'#7C8794',p:'<rect x="3" y="5" width="18" height="14" rx="1.500"/><path d="M10 9.500v5l4.500-2.500z"/>'},
+  special:{c:'#C2569B',p:'<circle cx="12" cy="13" r="7.500"/><path d="M12 9v4l2.500 2M9.500 2.500h5"/>'},
+  none:{c:'#5B6470',p:'<path d="M9 9.500a3 3 0 115 2.200c-1 .8-2 1.300-2 2.800M12 18v.5"/>'}};
+const CAT_PAL=['#4F7CAC','#B07D3A','#5E9C76','#9A6FB0','#C2695A','#5A9AA8'];
+function catKind(n){n=String(n||'');return !n||n===DNONE?'none':/defen|closeout|help/i.test(n)?'defense':/offen|set|motion/i.test(n)?'offense':/live|scrimm|game|compet|\dv\d/i.test(n)?'live':/warm|stretch|activation/i.test(n)?'warmup':/shoot|shot/i.test(n)?'shooting':/condition|fitness|sprint|strength/i.test(n)?'conditioning':/rebound|box/i.test(n)?'rebounding':/film|video|classroom|meeting/i.test(n)?'film':/special|situation|ato|press|inbound/i.test(n)?'special':'other';}
+/* One icon per category, so a drill is recognized by where it is filed. A category the builder does not know gets its first letter in its own colour. */
+function catIcon(n){const k=catKind(n);if(k==='other'){const nm=String(n||'').trim();let h=0;for(const ch of nm)h=(h*31+ch.charCodeAt(0))>>>0;return `<span class="ci" style="--cc:${CAT_PAL[h%CAT_PAL.length]}" aria-hidden="true"><b>${esc((nm[0]||'?').toUpperCase())}</b></span>`;}
+  const A=CAT_ART[k];return `<span class="ci" style="--cc:${A.c}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round">${A.p}</svg></span>`;}
+const drillCatKey=d=>ST.taxonomy.some(c=>c.name===d.cat)?d.cat:DNONE;
+function drillSubs(cat,focus){const c=ST.taxonomy.find(x=>x.name===cat),f=c&&c.focuses.find(x=>x.name===focus);const out=new Set(f?f.subs:[]);drills().forEach(d=>{if(d.cat===cat&&d.focus===focus&&d.sub)out.add(d.sub);});return [...out];}
+function drillThumb(d){const m=d.media||{};if(treeDiagramHas(m.diagram))return slotThumb(m.diagram);const svg=m.svg||diagramFor(d.name,d.luceo);if(!svg)return '';const court=markupHalf().replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'').replace(/stroke="#333"/,'stroke="#111"');return `<svg viewBox="0 0 500 470" xmlns="http://www.w3.org/2000/svg"><rect width="500" height="470" fill="#fff"/>${court}${svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'')}</svg>`;}
+function drillView(v){DV=v;try{localStorage.setItem('luceo.drillView',v);}catch(e){}renderDrillRows();}
+function dfCat(i){const n=i===-1?'':i===-2?DNONE:(ST.taxonomy[i]||{}).name||'';DF={cat:DF.cat===n?'':n,focus:'',sub:''};renderDrillRows();}
+function dfFocus(i){const c=ST.taxonomy.find(x=>x.name===DF.cat);const n=i<0?'':((c&&c.focuses[i])||{}).name||'';DF.focus=DF.focus===n?'':n;DF.sub='';renderDrillRows();}
+function dfSub(i){const n=i<0?'':drillSubs(DF.cat,DF.focus)[i]||'';DF.sub=DF.sub===n?'':n;renderDrillRows();}
+function dfClear(){DF={cat:'',focus:'',sub:''};DQ='';const i=document.getElementById('drSearch');if(i)i.value='';renderDrillRows();}
+function drillSel(id){DSEL=DSEL===id?'':id;renderDrillRows();}
+function drillTax(on){DTAX=on;renderLibPane();}
+function drillDetailHtml(d){const di=drills().indexOf(d);const uses=drillUses()[d.id]||0;const th=drillThumb(d);const desc=descHtml(d.desc||'');const key=drillCatKey(d);
+  return `<aside class="dl-det" aria-label="Drill details"><div class="dl-dh">${catIcon(key)}<div class="dl-dt"><h3>${esc(d.name)}</h3><div class="dl-path">${[key===DNONE?'Uncategorized':d.cat,d.focus,d.sub].filter(Boolean).map(esc).join(' <i>›</i> ')}</div></div><button class="tx-x" onclick="drillSel('${d.id}')" title="Close details" aria-label="Close details">✕</button></div>
+    ${d.obj?`<div class="dl-sec"><div class="micro">Objective</div><div class="dl-obj">${esc(d.obj)}</div></div>`:''}
+    ${th?`<div class="dl-thumb">${th}</div>`:''}
+    ${desc?`<div class="dl-sec">${desc}</div>`:`<div class="dl-sec hint" style="margin:0">No description yet. Open the drill to add its setup, rules and coaching points.</div>`}
+    <div class="dl-use">${uses?`Used in ${uses} drill line${uses===1?'':'s'} across your practices`:'Not used in a practice yet'}</div>
+    <div class="dl-act"><button class="btn btn-primary btn-sm" onclick="drillEditOpen(${di})">Edit drill</button><button class="btn btn-ghost btn-sm" onclick="drillMergeOpen(${di})">Merge</button><button class="btn btn-ghost btn-sm btn-danger" onclick="drillDel(${di})">Delete</button></div></aside>`;}
+function drillListHtml(){
+  const q=DQ.trim().toLowerCase();const all=drills();const tax=ST.taxonomy;
+  const hitQ=d=>!q||[d.name,d.sub,d.focus,d.cat,d.obj].some(x=>(x||'').toLowerCase().includes(q));
+  const inQ=all.filter(hitQ);const nCat=k=>inQ.filter(d=>drillCatKey(d)===k).length;const nNone=nCat(DNONE);
+  if(DF.cat&&DF.cat!==DNONE&&!tax.some(c=>c.name===DF.cat))DF={cat:'',focus:'',sub:''};
+  const cat=tax.find(c=>c.name===DF.cat);if(DF.focus&&!(cat&&cat.focuses.some(f=>f.name===DF.focus))){DF.focus='';DF.sub='';}
+  const subs=DF.focus?drillSubs(DF.cat,DF.focus):[];if(DF.sub&&!subs.includes(DF.sub))DF.sub='';
+  const list=inQ.filter(d=>(!DF.cat||drillCatKey(d)===DF.cat)&&(!DF.focus||d.focus===DF.focus)&&(!DF.sub||d.sub===DF.sub)).sort((a,b)=>a.name.localeCompare(b.name));
+  const tile=(on,click,icon,name,n)=>`<button class="dl-cat ${on?'on':''}" aria-pressed="${on}" onclick="${click}">${icon}<span class="dl-cn">${esc(name)}</span><span class="dl-cc">${n}</span></button>`;
+  const cats=`<div class="dl-cats">${tile(!DF.cat,'dfCat(-1)','<span class="ci ci-all" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800"><rect x="4" y="4" width="6.500" height="6.500"/><rect x="13.500" y="4" width="6.500" height="6.500"/><rect x="4" y="13.500" width="6.500" height="6.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500"/></svg></span>','All drills',inQ.length)}${tax.map((c,i)=>tile(DF.cat===c.name,`dfCat(${i})`,catIcon(c.name),c.name||'Unnamed',nCat(c.name))).join('')}${nNone?tile(DF.cat===DNONE,'dfCat(-2)',catIcon(DNONE),'Uncategorized',nNone):''}</div>`;
+  const chip=(on,click,name,n)=>`<button class="dl-chip ${on?'on':''}" aria-pressed="${on}" onclick="${click}">${esc(name)}${n!=null?`<span>${n}</span>`:''}</button>`;
+  const inCat=inQ.filter(d=>d.cat===DF.cat);
+  const foc=cat&&cat.focuses.length?`<div class="dl-fr"><span class="micro">Focus</span><div class="dl-chips">${chip(!DF.focus,'dfFocus(-1)','All',inCat.length)}${cat.focuses.map((f,i)=>chip(DF.focus===f.name,`dfFocus(${i})`,f.name||'Unnamed',inCat.filter(d=>d.focus===f.name).length)).join('')}</div></div>`:'';
+  const inFoc=inCat.filter(d=>d.focus===DF.focus);
+  const sub=DF.focus&&subs.length?`<div class="dl-fr"><span class="micro">Sub-focus</span><div class="dl-chips">${chip(!DF.sub,'dfSub(-1)','All',inFoc.length)}${subs.map((s,i)=>chip(DF.sub===s,`dfSub(${i})`,s,inFoc.filter(d=>d.sub===s).length)).join('')}</div></div>`:'';
+  const path=[DF.cat===DNONE?'Uncategorized':DF.cat,DF.focus,DF.sub].filter(Boolean);
+  const sum=`<div class="dl-sum"><span><b>${list.length}</b> drill${list.length===1?'':'s'}${path.length?' in '+path.map(esc).join(' › '):''}${q?` matching “${esc(DQ.trim())}”`:''}</span>${path.length||q?'<button class="lk-btn" onclick="dfClear()">Clear filters</button>':''}</div>`;
+  const has=d=>{const m=d.media||{};return (m.diagram&&m.diagram.strokes&&m.diagram.strokes.length)||(m.clips||[]).length||m.svg||diagramFor(d.name,d.luceo);};
+  const card=d=>`<button class="dl-card ${d.id===DSEL?'on':''}" aria-pressed="${d.id===DSEL}" onclick="drillSel('${d.id}')">${catIcon(drillCatKey(d))}<span class="dl-nm">${esc(d.name)}</span><span class="dl-meta">${esc([d.focus,d.sub].filter(Boolean).join(' · ')||'No focus')}${has(d)?'<i title="Has a diagram or clip">Diagram</i>':''}</span></button>`;
+  /* group so the page reads at a glance: by category on the landing view, by focus inside a category, flat inside a focus */
+  let groups;
+  if(!DF.cat)groups=[...tax.map(c=>[c.name||'Unnamed',catIcon(c.name),list.filter(d=>drillCatKey(d)===c.name)]),['Uncategorized',catIcon(DNONE),list.filter(d=>drillCatKey(d)===DNONE)]];
+  else if(!DF.focus&&cat)groups=[...cat.focuses.map(f=>[f.name||'Unnamed','',list.filter(d=>d.focus===f.name)]),['No focus','',list.filter(d=>!cat.focuses.some(f=>f.name===d.focus))]];
+  else groups=[['','',list]];
+  groups=groups.filter(g=>g[2].length);
+  let body;
+  if(!list.length)body=`<div class="dr-empty">${all.length?'No drills match. <button class="lk-btn" onclick="dfClear()">Clear filters</button>':'No drills yet. Press “+ New drill”, or just write a practice: drills are added here as you type them in a plan.'}</div>`;
+  else if(DV==='table'){const u=drillUses();body=`<div class="dl-tw"><table class="dl-tbl"><thead><tr><th></th><th>Drill</th><th>Category</th><th>Focus</th><th>Sub-focus</th><th>Objective</th><th class="n">Used</th></tr></thead><tbody>${list.map(d=>`<tr class="${d.id===DSEL?'on':''}" tabindex="0" onclick="drillSel('${d.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();drillSel('${d.id}');}"><td>${catIcon(drillCatKey(d))}</td><td class="nm">${esc(d.name)}</td><td>${esc(drillCatKey(d)===DNONE?'':d.cat)}</td><td>${esc(d.focus||'')}</td><td>${esc(d.sub||'')}</td><td class="ob">${esc(d.obj||'')}</td><td class="n">${u[d.id]||0}</td></tr>`).join('')}</tbody></table></div>`;}
+  else body=groups.map(([h,ic,ds])=>`${h?`<div class="dl-gh">${ic}<span>${esc(h)}</span><i>${ds.length}</i></div>`:''}<div class="dl-grid">${ds.map(card).join('')}</div>`).join('');
+  const sel=DSEL&&all.find(d=>d.id===DSEL);if(DSEL&&!sel)DSEL='';
+  return `${cats}${foc}${sub}${sum}<div class="dl-wrap ${sel?'sel':''}"><div class="dl-main">${body}</div>${sel?drillDetailHtml(sel):''}</div>`;}
+function renderDrillRows(){const el=document.getElementById('drRows');if(!el)return;const y=(document.querySelector('.stage')||{}).scrollTop;el.innerHTML=DTAX?drillRowsHtml():drillListHtml();const st=document.querySelector('.stage');if(st&&y!=null)st.scrollTop=y;document.querySelectorAll('.lp-vw button').forEach(b=>b.classList.toggle('on',b.dataset.v===DV));}
+/* The library is a full page with one screen per kind: Drills or Plays */
+let LIB_TAB='drills';
+function libTab(t){LIB_TAB=t;renderLibPane();const st=document.querySelector('.stage');if(st)st.scrollTop=0;}
 function renderLibPane(){const el=document.getElementById('libpane');if(!el||document.getElementById('app').dataset.pane!=='lib')return;
-  el.innerHTML=`<div class="lp-head"><div><h2>Drills &amp; plays</h2><div class="hint">Built from your practice plans. Fix a typo, merge duplicates, or tidy the taxonomy here. Renaming keeps history; merging moves it.</div></div><button class="btn btn-secondary btn-sm" onclick="closeLibPane()">Back to sheet</button></div>
-  <div class="lp-grid">
-    <div class="lp-col"><div class="lp-ttl"><h3 style="margin:0">Drills <span class="hint" style="display:inline">${drills().length}</span></h3><span class="hint" style="margin:0">Organized by Category › Focus › Sub-focus, the structure Track adds minutes by.</span></div>
-      <div class="lp-tools"><input type="text" placeholder="Search" value="${esc(DQ)}" oninput="DQ=this.value;renderDrillRows()"><button class="btn btn-primary btn-sm" onclick="drillEditOpen(null)">+ New drill</button></div>
-      <div id="drRows">${drillRowsHtml()}</div></div>
-    <div class="lp-col"><div class="lp-ttl"><h3 style="margin:0">Plays <span class="hint" style="display:inline">${playsAll().length}</span></h3><span class="hint" style="margin:0">Sections are the rail headings. Drag to reorder; renaming keeps history.</span></div>
+  const pl=LIB_TAB==='plays';
+  el.innerHTML=`<div class="lp-head"><div class="lp-tog" role="tablist"><button role="tab" aria-selected="${!pl}" class="${pl?'':'on'}" onclick="libTab('drills')">Drills <span>${drills().length}</span></button><button role="tab" aria-selected="${pl}" class="${pl?'on':''}" onclick="libTab('plays')">Plays <span>${playsAll().length}</span></button></div><button class="btn btn-secondary btn-sm" onclick="closeLibPane()">Back to sheet</button></div>
+  ${pl?`<div class="lp-col"><div class="lp-ttl"><h3 style="margin:0">Plays</h3><span class="hint" style="margin:0">Sections are the rail headings. Drag to reorder; renaming keeps history.</span></div>
       ${ST.playbook.map(pbSectionEd).join('')}
-      <button class="btn btn-secondary btn-sm" onclick="pbAddSection()">+ Add section</button></div>
-  </div>`;initPbDrag(el);}
+      <button class="btn btn-secondary btn-sm" onclick="pbAddSection()">+ Add section</button></div>`
+  :DTAX?`<div class="lp-col"><div class="lp-ttl"><h3 style="margin:0">Edit categories</h3><span class="hint" style="margin:0">Rename, add or delete a Category, Focus or Sub-focus, the structure Track adds minutes by. Renaming keeps history.</span></div>
+      <div class="lp-tools lp-tools-d"><input type="text" id="drSearch" placeholder="Search categories and drills" value="${esc(DQ)}" oninput="DQ=this.value;renderDrillRows()"><span class="pb-add" style="margin:0"><input type="text" placeholder="New category" onkeydown="if(event.key==='Enter'&&this.value.trim()){taxAddCat(this.value);}"><button class="btn btn-ghost btn-sm" onclick="if(this.previousElementSibling.value.trim())taxAddCat(this.previousElementSibling.value)">Add category</button></span><button class="btn btn-secondary btn-sm" onclick="drillTax(false)">Done</button></div>
+      <div id="drRows">${drillRowsHtml()}</div></div>`
+  :`<div class="lp-tools lp-tools-d"><input type="text" id="drSearch" placeholder="Search drills by name, focus or objective" value="${esc(DQ)}" oninput="DQ=this.value;renderDrillRows()"><div class="lp-tog lp-vw" role="group" aria-label="View"><button data-v="grid" class="${DV==='grid'?'on':''}" onclick="drillView('grid')">Grid</button><button data-v="table" class="${DV==='table'?'on':''}" onclick="drillView('table')">Table</button></div><button class="btn btn-secondary btn-sm" onclick="drillTax(true)">Edit categories</button><button class="btn btn-primary btn-sm" onclick="drillEditOpen(null)">+ New drill</button></div>
+      <div id="drRows">${drillListHtml()}</div>`}`;initPbDrag(el);}
 function drillMoveOpen(di){const d=drills()[di];if(!d)return;const ov=document.createElement('div');ov.className='dlg-ov';
   ov.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" style="max-width:460px"><div class="dlg-t">File “${esc(d.name)}”</div><div class="hint" style="margin-bottom:10px">Pick the category and focus this drill belongs to. Type a new one to create it. Future plans pick these up when you choose the drill; Track adds up its minutes under them.</div>
     <div class="g2"><div class="f"><label class="lbl">Category</label><div class="cb"><input type="text" id="mvCat" value="${esc(d.cat||'')}" placeholder="Defense, Offense, Film…"></div></div>
