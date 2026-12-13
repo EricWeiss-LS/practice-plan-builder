@@ -574,7 +574,7 @@ input.mono,textarea.mono{font-family:var(--font-mono);font-size:12px}
 .dl-dh{display:grid;grid-template-columns:34px minmax(0,1fr) 28px;gap:12px;align-items:start;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--border-color)}.dl-dt h3{font-family:var(--font-display);font-size:17px;font-weight:400;margin:0 0 4px;line-height:1.2}
 .dl-path{font-size:12px;color:var(--ink-dim)}.dl-path i{font-style:normal;color:var(--ink-faint)}.dl-sec{margin-bottom:14px;font-size:13px;line-height:1.5}.dl-obj{margin-top:4px;color:var(--ink)}
 .dl-thumb{margin-bottom:14px;border:1px solid var(--border-color);border-radius:var(--radius);overflow:hidden;line-height:0}.dl-thumb svg{width:100%;height:auto;display:block}
-.dl-use{font-size:12px;color:var(--ink-faint);margin-bottom:12px}.dl-act{display:flex;gap:6px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border-color)}
+.dl-src{display:grid;gap:3px;margin-bottom:12px;font-size:12.5px;color:var(--ink-dim)}.dl-src a{color:var(--blue);text-decoration:underline;width:fit-content}.dl-use{font-size:12px;color:var(--ink-faint);margin-bottom:12px}.dl-act{display:flex;gap:6px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border-color)}
 @media (max-width:1000px){.dl-wrap.sel{grid-template-columns:minmax(0,1fr)}.dl-det{position:static;max-height:none;order:-1}.lp-tools.lp-tools-d{flex-wrap:wrap}.lp-tools-d>input{flex-basis:100%}}
 
 .app[data-pane="lib"] .paper-wrap,.app[data-pane="lib"] .live{display:none}
@@ -1697,7 +1697,7 @@ function migrate(){
   // existing team named Spartans (renamed before the preset existed): fill in what the preset carries, without touching anything already set
   if(!ST.presetApplied&&(ST.team||{}).name&&ST.team.name.trim().toLowerCase()==='spartans'&&typeof PRESET_TEAM!=='undefined'){ST.presetApplied=true;if(!ST.team.logo)ST.team.logo=PRESET_TEAM.logo;if(!ST.team.accent||ST.team.accent.toUpperCase()==='#E85D2C')ST.team.accent=PRESET_TEAM.accent;if(!ST.defaultTemplate)ST.defaultTemplate=PRESET_TEAM.defaultTemplate;
     if(!coaches().some(c=>c.name===PRESET_TEAM.head)){const c={id:uid(),name:PRESET_TEAM.head,role:coaches().some(x=>x.role==='head')?'assistant':'head'};ST.coaches.push(c);if(!ACTIVE||!coach(ACTIVE)){ACTIVE=c.id;try{localStorage.setItem(ckeyFor(TEAM()),c.id);}catch(e){}}}}
-  seedTeamTemplates();seedDrillDescs();seedRosterSecs();syncPracticesToPlans();
+  seedTeamTemplates();seedDrillDescs();seedRosterSecs();syncPracticesToPlans();seedSpartansLibrary();
   Object.values(LIB).forEach(p=>{if(p.planId===undefined){const t=templates().find(t=>t.name===((p.meta||{}).title||'').trim());p.planId=t?t.id:'';}});
   (ST.roster||[]).forEach(r=>{if(r.pos&&!r.sec){const n=r.pos.trim();if(n){let sc=rosterSecs().find(x=>x.name.toLowerCase()===n.toLowerCase());if(!sc){sc={id:uid(),name:n};rosterSecs().push(sc);}r.sec=sc.id;}delete r.pos;}});
   // one-shot: the app no longer ships with demo data. Remove demo practices already stored; if nothing else exists, start fresh.
@@ -2621,6 +2621,7 @@ function drillDetailHtml(d){const di=drills().indexOf(d);const uses=drillUses()[
     ${d.obj?`<div class="dl-sec"><div class="micro">Objective</div><div class="dl-obj">${esc(d.obj)}</div></div>`:''}
     ${th?`<div class="dl-thumb">${th}</div>`:''}
     ${desc?`<div class="dl-sec">${desc}</div>`:`<div class="dl-sec hint" style="margin:0">No description yet. Open the drill to add its setup, rules and coaching points.</div>`}
+    ${d.src&&d.src.url?`<div class="dl-src"><span class="micro">Source</span><span>${esc(d.src.by||'')}</span><a href="${esc(d.src.url)}" target="_blank" rel="noopener noreferrer">Open the source page</a></div>`:''}
     <div class="dl-use">${uses?`Used in ${uses} drill line${uses===1?'':'s'} across your practices`:'Not used in a practice yet'}</div>
     <div class="dl-act"><button class="btn btn-primary btn-sm" onclick="drillEditOpen(${di})">Edit drill</button><button class="btn btn-ghost btn-sm" onclick="drillMergeOpen(${di})">Merge</button><button class="btn btn-ghost btn-sm btn-danger" onclick="drillDel(${di})">Delete</button></div></aside>`;}
 function drillListHtml(){
@@ -3080,8 +3081,8 @@ const TEAM_TEMPLATES=[
   keyFocus:{text:'Day one of two for young players who dribble until they are stopped. Every drill is a small game with one rule that forces the habit: limit the dribble, reward the pass and the cut. Four blocks, long enough to settle into each one. Once they own a rule, change that one rule and keep the rest.',bullets:['On-ball: attack until a defender commits, then pass to the open teammate','Off-ball: stay a big gap apart; if your defender looks at the ball, cut to the rim','Finish right side right hand, left side left hand; catch and shoot with your feet already set','Scrimmage keeps one rule: three passes before a shot, layups exempt'],clips:[]},
   blocks:[
    TB(15,'Finishing and catch and shoot','Offense','Finishing & Shooting','Two lines, one ball per pair. Water at the end of the block.',[['Two-line layups','Rim Finishing','Catch on the move, finish high off the glass'],['Partner catch and shoot','Catch & Shoot','Hands and feet ready before the catch']]),
-   TB(20,'On-ball: draw and pass','Offense','On-Ball Passing','Rule: attack the defender, not the open space. A pass that leads to a layup scores 2; any other basket scores 1. Stay in the 2v1 until most of the group is drawing the defender before the pass, then go live.',[['2v1 draw and pass','Draw and Pass','Make him guard you, then give it up'],['3v3 two-dribble game','Dribble Limit','Two dribbles, then find someone']]),
-   TB(20,'Off-ball: space and cut','Offense','Off-Ball Movement','Cones at both slots and both wings. Rule: no dribbling. Every pass is followed by a cut to the rim, then refill an empty cone. Two players at one cone is a turnover. Water at the end of the block.',[['4v0 pass, cut, fill','Spacing','Pass, cut, fill the empty spot'],['4v4 no-dribble game','Basket Cut','Your man looks at the ball, you cut']]),
+   TB(20,'On-ball: draw and pass','Offense','Passing','Rule: attack the defender, not the open space. A pass that leads to a layup scores 2; any other basket scores 1. Stay in the 2v1 until most of the group is drawing the defender before the pass, then go live.',[['2v1 draw and pass','Draw and Pass','Make him guard you, then give it up'],['3v3 two-dribble game','Dribble Limit','Two dribbles, then find someone']]),
+   TB(20,'Off-ball: space and cut','Offense','Spacing','Cones at both slots and both wings. Rule: no dribbling. Every pass is followed by a cut to the rim, then refill an empty cone. Two players at one cone is a turnover. Water at the end of the block.',[['4v0 pass, cut, fill','Spacing','Pass, cut, fill the empty spot'],['4v4 no-dribble game','Basket Cut','Your man looks at the ball, you cut']]),
    TB(10,'Out of bounds: Line and Box','Offense','Baseline Out of Bounds','Our two baseline plays. Walk each one once with no defense, then run it live against a defense that knows what is coming. Inbounder counts out loud; the ball has to come in by four.',[['BLOB Line','BLOB','Stack tight; first man loops, screen then flare, last man cuts'],['BLOB Box','BLOB','Blocks step up and screen; elbows dive off the screen']]),
    TB(25,'Scrimmage','Live','Scrimmage','First half keeps one rule. Second half plays free; the coach freezes play only for spacing and ball watching.',[['5v5 three-pass scrimmage','Constrained Scrimmage','Find the open man'],['5v5 free scrimmage','Free Scrimmage','Show me what we drilled']])
   ]}},
@@ -3090,7 +3091,7 @@ const TEAM_TEMPLATES=[
   blocks:[
    TB(15,'Finishing and catch and shoot','Offense','Finishing & Shooting','Two lines, one ball per pair. Same warmup as day one; it should run itself by now. Water at the end of the block.',[['Two-line layups','Rim Finishing','Catch on the move, finish high off the glass'],['Partner catch and shoot','Catch & Shoot','Hands and feet ready before the catch']]),
    TB(20,'Screening to free a teammate','Offense','Screening','Rule: a basket only counts if a screen came first. The screener gets a bonus point when the teammate he freed scores. Two-dribble limit from day one stays on.',[['3v0 pass and screen away','Screen Away','Jump stop, wide base, arms in'],['3v3 screen to score','Screen Away','Cutter waits, shoulder to shoulder off the screen']]),
-   TB(15,'Man defense: see ball and man, then box out','Defense','Man Defense','Walkthrough 4, live 6, box out 5. Rule: offense passes only, no dribble, so the defense practices moving on the pass. A backdoor layup scores 2 for the offense. Water at the end of the block.',[['4v4 shell walkthrough','Ball-You-Man','Point at the ball, point at your man'],['4v4 shell live','Ball-You-Man','Move on the pass, not the catch'],['3v3 box out','Box Out','Find, hit, get']]),
+   TB(15,'Man defense: see ball and man, then box out','Defense','Help','Walkthrough 4, live 6, box out 5. Rule: offense passes only, no dribble, so the defense practices moving on the pass. A backdoor layup scores 2 for the offense. Water at the end of the block.',[['4v4 shell walkthrough','Ball-You-Man','Point at the ball, point at your man'],['4v4 shell live','Ball-You-Man','Move on the pass, not the catch'],['3v3 box out','Box Out','Find, hit, get']]),
    TB(10,'Out of bounds: Line and Box','Offense','Baseline Out of Bounds','Our two baseline plays. Walk each one once with no defense, then run it live against a defense that knows what is coming. Inbounder counts out loud; the ball has to come in by four.',[['BLOB Line','BLOB','Stack tight; first man loops, screen then flare, last man cuts'],['BLOB Box','BLOB','Blocks step up and screen; elbows dive off the screen']]),
    TB(30,'Play together: 4v4 game, then 5v5','Live','Small-Sided Game','4v4 for 18, rotate teams every 4 minutes: layup off a pass 2 · catch-and-shoot make 2 · basket after a screen +1 · defensive rebound after a box out 1 · dribble in and shoot over a defender 0. Then 5v5 free for 12; the coach counts one thing, box outs, out loud.',[['4v4 advantage scoring game','Advantage Scoring','Count the points out loud'],['5v5 box-out scrimmage','Free Scrimmage','Every shot: find, hit, get']])
   ]}},
@@ -3111,6 +3112,191 @@ const TEAM_TEMPLATES=[
    TB(20,'5v5 half court: Team 1 vs Team 2','Live','5v5 Half Court','Half-court game on the main basket. Head coaches on their benches. Plain game score.',[['5v5 half-court game','Live Game','Screen to free a teammate; all five call their man before the ball is live']])
   ]}},
  ...STARTERS_CURATED.map(tpl=>({match:/spartans/i,tpl}))];
+/* ── Spartans drill library ─────────────────────────────────────
+   One-time setup for the Spartans team only. It files the library under the team's six emphases
+   (Offense: Spacing, Screening, Passing. Defense: Matchups, Boxing Out, Help), retags saved practices to match,
+   removes empty duplicate categories, and adds game-based drills from Basketball Immersion and Transforming Basketball.
+   Every added drill is described in our own words and carries a credit and a link to its source page.
+   Raise SPA_LIB_V to run it again after a later change to the list. */
+const SPA_LIB_V=1;
+const SRC_BI='Basketball Immersion (Chris Oliver)',SRC_TB='Transforming Basketball (Alex Sarama)';
+/* old focus -> new focus, for drills and for the blocks of saved practices and plans */
+const SPA_FOCUS_MAP={'Offense|On-Ball Passing':['Offense','Passing'],'Offense|Off-Ball Movement':['Offense','Spacing'],'Defense|Man Defense':['Defense','Help']};
+/* drills that leave their old focus for the emphasis they train: name -> [old category, old focus, new category, new focus] */
+const SPA_REFILE={
+  '3v3 box out':['Defense','Man Defense','Defense','Boxing Out'],
+  '5v5 box-out scrimmage':['Live','Small-Sided Game','Defense','Boxing Out'],
+  'Box-out tournament':['Warmup','Team Warmup','Defense','Boxing Out'],
+  '3v3 spacing round':['Live','3v3 King of the Court','Offense','Spacing'],
+  '3v3 ball-screen round':['Live','3v3 King of the Court','Offense','Screening'],
+  '3v3 matchup round':['Live','3v3 King of the Court','Defense','Matchups'],
+  '4v4 slot-shot round':['Live','4v4 King of the Court','Offense','Screening'],
+  '4v4 weak-side flash round':['Live','4v4 King of the Court','Offense','Passing'],
+  '4v4 talk-the-screen round':['Live','4v4 King of the Court','Defense','Help']};
+const SPA_ORDER={Offense:['Spacing','Screening','Passing'],Defense:['Matchups','Boxing Out','Help']};
+/* [name, category, focus, sub-focus, objective, description, credit, link] */
+const SPA_DRILLS=[
+ ["3v3 conversion","Defense","Matchups","Transition","Take the nearest man first, then match back",
+  "Setup: 3v3 on the main court, both baskets. Extra threes wait at half court.\n\nHow it runs: play 3v3. On any change of possession the game goes straight to the other end. The new defense has no time to find its own man, so each defender takes whoever is closest, stops the ball, and sorts out the real matchups once the ball is slowed.\n\nOffense wins with: a score before the defense is matched up.\n\nDefense wins with: a stop during the scramble.\n\nSpartans setup: needs both baskets. At a side basket, the team that wins the ball has to pass or dribble it past a cone line at half court instead.\n\nCoaching points:\n- Talk first: call the man you are taking\n- Ball, then basket, then your own man",
+  SRC_BI,"https://basketballimmersion.com/defensive-transition-everything-you-ever-wanted-to-know/"],
+ ["3v3v3 continuous","Defense","Matchups","Transition","Pick up a man on the fly, every trip",
+  "Setup: three teams of three at one basket. Two play, one waits off the court.\n\nHow it runs: the game never stops. When a possession ends, the waiting team comes on to defend the next trip, so it has to find and call its matchups while the offense is already coming. The coach can ask for a different coverage on each trip.\n\nOffense wins with: a score.\n\nDefense wins with: a stop with every defender matched to a man.\n\nSpartans setup: with 12 at a basket, run it as 4v4v4.\n\nCoaching points:\n- Point and call your man before the ball crosses the three-point line",
+  SRC_BI,"https://basketballimmersion.com/a-practical-guide-to-3-on-3/"],
+ ["4v4 scram switch","Defense","Matchups","Switching","Fix a bad matchup while the pass is in the air",
+  "Setup: 4v4 in the half court.\n\nHow it runs: the coach sets up a switch that leaves the defense with a mismatch. The defense has to switch again to fix it, and the time to do that is while the next pass is in the air. Once players have the idea, the coach stops setting it up and the defense reads it live.\n\nOffense wins with: a score against the mismatch.\n\nDefense wins with: a stop after fixing the matchup.\n\nSpartans setup: this is an advanced game. For sixth graders, have the defender who sees the mismatch shout \"switch\" and keep it to one switch per possession.",
+  SRC_BI,"https://basketballimmersion.com/concepts-and-trends-fiba-champions-league/"],
+ ["Scouting bibs game","Defense","Matchups","Know Your Man","Guard the player, not a spot",
+  "Setup: 3v3 or 4v4 at any basket. Each offensive player wears a bib or a label that says what he is. For this team use two labels: shooter and driver.\n\nHow it runs: play live. Every closeout depends on who caught the ball. Run a shooter off the line. Give a driver a step of space and stay in front.\n\nOffense wins with: a score.\n\nDefense wins with: a stop where each defender guarded his man the right way.\n\nCoaching points:\n- Call the label of your man before the ball is live\n- Change the labels between games so defenders have to look again",
+  "Tyler Arnold, published by Transforming Basketball","https://transformingbball.com/small-sided-games-basketball-practice-ideas"],
+ ["Chameleon 1v1","Defense","Matchups","On-Ball","Recover to your man from a bad start",
+  "Setup: pairs spread around a basket, one ball per pair.\n\nHow it runs: the defender starts in a different place each rep: behind the ball handler, on his hip, or in front. On the start he has to recover and stay with his man. A stop is a contested shot followed by the defensive rebound, or a turnover.\n\nOffense wins with: a score.\n\nDefense wins with: a stop. First to five stops wins.\n\nSpartans setup: six pairs can go at one side basket, taking turns. The same starts work in 2v2 up to 5v5.\n\nCoaching points:\n- It is not a stop until you have the ball",
+  SRC_TB,"https://transformingbball.com/basketball-defense"],
+ ["Cambio","Defense","Matchups","Transition","Sprint back and match up from anywhere",
+  "Setup: a normal 3v3, 4v4 or 5v5 game on the main court.\n\nHow it runs: play the game. At any moment the coach calls \"cambio\". The team with the ball turns and attacks the other basket at once. The defense has to sprint back and match up from wherever it is standing.\n\nOffense wins with: a score.\n\nDefense wins with: a stop with all matchups called.\n\nSpartans setup: needs both baskets, so it fits a full-court day.\n\nCoaching points:\n- First defender back takes the ball, the rest take the nearest man",
+  SRC_TB,"https://transformingbball.com/basketball-transition-offense"],
+ ["5v4+1 paint start","Defense","Matchups","Transition","Stop the ball and match up when outnumbered",
+  "Setup: five on offense around the arc. Four defenders move around inside the paint. A fifth defender starts away from the play.\n\nHow it runs: the coach passes to one of the five offensive players without warning. The four defenders have to stop the ball and find men while one short. The possession can end as soon as the defense is back to five against five and matched up.\n\nOffense wins with: a good shot before the defense is even.\n\nDefense wins with: getting back to even with no open shot given up.\n\nSpartans setup: uses 10 players on the main court.",
+  SRC_TB,"https://transformingbball.com/basketball-transition-offense"],
+
+ ["4v4v4 defensive shutdown","Defense","Boxing Out","Stops","A stop only counts when you have the ball",
+  "Setup: three teams of four at one basket. One on offense, one on defense, one waiting.\n\nHow it runs: play 4v4. The defense earns a stop only by forcing a turnover or by getting the rebound after a contested miss. A defense that gets a stop stays on and the waiting team comes in on offense.\n\nRebounding rule: take one stop away from the defense for every offensive rebound it gives up.\n\nOffense wins with: a score, or an offensive rebound that costs the defense a stop.\n\nDefense wins with: five stops.\n\nSpartans setup: built for 12 players at one basket, so it fits a side basket as it is. A 3v3v3 version also works.\n\nCoaching points:\n- Find a body on the shot, then go get the ball",
+  SRC_TB,"https://transformingbball.com/basketball-rebounding-drills"],
+ ["Three lives","Defense","Boxing Out","Scoring Rule","Give up offensive rebounds and you lose the game",
+  "Setup: any game: 3v3 or 4v4 at a side basket, or 5v5 in the half court.\n\nHow it runs: keep the normal score. Each team also starts with three lives and loses one every time it gives up an offensive rebound. A team that runs out of lives loses the game, even if it is ahead on the scoreboard.\n\nOffense wins with: the score, or by taking the other team's last life on the glass.\n\nDefense wins with: keeping its lives by finishing every stop with the rebound.\n\nCoaching points:\n- Call out the lives left after every shot",
+  SRC_TB,"https://transformingbball.com/games/three-lives-5-on-5"],
+ ["3v3 closeout start, tag up","Defense","Boxing Out","Tag Up","Everybody makes contact on the shot",
+  "Setup: 3v3 at a side basket. The defense starts in the paint with the ball. The offense is spread around the arc.\n\nHow it runs: a defender passes out and all three close out. The offense shoots. Each offensive player then gets level with the high side of the defender who was guarding him and fights for the miss. Next step: make the closeout live, so the offense can shoot or drive.\n\nOffense wins with: a score or an offensive rebound.\n\nDefense wins with: the defensive rebound.\n\nSpartans setup: two groups of six rotate at each side basket.",
+  SRC_TB,"https://transformingbball.com/basketball-rebounding-drills"],
+
+ ["Peel switch 3v3","Defense","Help","Peel Switch","Helper takes the ball, beaten defender finds the open man",
+  "Setup: 3v3 at a side basket. The ball handler gets a small head start on his defender. The corner defender starts in help.\n\nHow it runs: the ball handler drives. The helper steps over and takes him. The defender who was beaten does not chase the ball: he peels off to the player the helper left.\n\nOffense wins with: a score while the defense is still behind.\n\nDefense wins with: getting back to even, or forcing a contested shot and then getting the ball.\n\nCoaching points:\n- Helper calls \"ball\", beaten defender calls the man he is taking",
+  SRC_TB,"https://transformingbball.com/peel-switch-basketball"],
+ ["3v3 closeouts and rotations","Defense","Help","Closeouts","Close out to the shooter you are guarding",
+  "Setup: 3v3 at a side basket. Each offensive player is tagged hot, cold or normal as a shooter.\n\nHow it runs: play from an advantage for the offense. The defense closes out by the tag: run a hot shooter off the line, give a cold shooter space, play a normal shooter straight up. The other two defenders rotate behind the closeout.\n\nOffense wins with: a score.\n\nDefense wins with: getting the offense back to even, with no open shot and no open drive.",
+  "Neil Houghton, published by Transforming Basketball","https://transformingbball.com/3-on-3-closeouts-and-rotations-small-sided-game-ideas"],
+ ["1v1+1 gap help","Defense","Help","Gap Help","Help from the gap, then get back to your man",
+  "Setup: groups of three. A passer who is not guarded has the ball. One offensive player and one defender play live. The defender starts in the gap between the ball and his man.\n\nHow it runs: the defender has to show help toward the ball and still recover to his own man when the pass is made. From the catch it is live 1v1.\n\nOffense wins with: a score off the catch.\n\nDefense wins with: a stop.\n\nSpartans setup: four groups of three fit at one basket, taking turns.",
+  SRC_TB,"https://transformingbball.com/the-complete-guide-for-coaching-force-weak-defense"],
+ ["Shell with a drive bonus","Defense","Help","Shell","Help early or pay for it",
+  "Setup: 4v4 shell in the half court, played live.\n\nHow it runs: the offense scores as normal, with one bonus: a basket at the rim on the first drive, with no pass out, is worth 5. The bonus makes the defense help early instead of watching the drive.\n\nOffense wins with: the score, with 5 for a first-drive basket at the rim.\n\nDefense wins with: stops, with help that makes the driver pass.",
+  SRC_TB,"https://transformingbball.com/basketball-defense"],
+ ["Most important guy game","Defense","Help","Help Position","The help defender decides the possession",
+  "Setup: 3v3 or 4v4 from an advantage start for the offense.\n\nHow it runs: the game is built around the help defender, the most important guy on the possession. It is combined with Three lives, so poor help position that leads to a shot and an offensive rebound costs the defense a life.\n\nOffense wins with: a score, or taking the defense's last life.\n\nDefense wins with: stops with its lives intact.\n\nNote: the source page shows the exact starting positions. Check it before running the game.",
+  "Kenny Bui, published by Transforming Basketball","https://transformingbball.com/small-sided-games-basketball-practice-ideas"],
+ ["3v3 continuous advantage","Defense","Help","Rotations","Start behind, help and rotate until you are even",
+  "Setup: 3v3 at a side basket with a cone above the arc.\n\nHow it runs: the offense comes around the cone with its defender trailing, so the defense starts a step behind and has to keep helping and rotating to catch up. Make it, take it. A defensive rebound gives the defense the ball.\n\nOffense wins with: a score, and keeps the ball.\n\nDefense wins with: a stop and the rebound.",
+  SRC_TB,"https://transformingbball.com/basketball-decision-making"],
+ ["Paint start 3v3","Defense","Help","Closeouts","Sprint out of the paint, then help the closeout",
+  "Setup: 3v3 at a side basket. The play starts with the ball in the paint.\n\nHow it runs: the ball is kicked out from the paint. The defense sprints to a hard closeout on the shooter. The offense attacks the closeout to keep its advantage, and the other defenders help and recover.\n\nOffense wins with: a score off the closeout.\n\nDefense wins with: a stop.",
+  "Ross McMains, published by Transforming Basketball","https://transformingbball.com/high-quality-interactions-basketball"],
+ ["Post feed help 3v3","Defense","Help","Help Timing","Feel the difference between early help and late help",
+  "Setup: 3v3 plus one extra player who feeds the post. Seven players.\n\nHow it runs: the ball goes into the post and the game is live. Before each possession the coach tells the defense how to help: no help, shift early on the catch, or shift late on the dribble. Players feel what each one gives up.\n\nOffense wins with: a score.\n\nDefense wins with: a stop using the help that was called.",
+  SRC_BI,"https://basketballimmersion.com/julius-randle-basketball-education/"],
+ ["Load 2v2","Defense","Help","Help and Recover","Start in help and recover on the cut",
+  "Setup: groups of four, 2v2.\n\nHow it runs: one defender starts at a disadvantage: he guards his man from a help position. When his man cuts he has to recover, and from there it is live 2v2.\n\nOffense wins with: a score.\n\nDefense wins with: a stop.\n\nSpartans setup: three groups of four fit at one basket, taking turns.",
+  "Peter Lonergan, clinic notes hosted by Basketball Immersion","https://basketballimmersion.com/wp-content/uploads/2021/10/Pete-Lonergan-Decision-Making-Cairns.pdf"],
+
+ ["Home bases and floor is lava 3v3","Offense","Spacing","Floor is Lava","Get out of the middle and find a base",
+  "Setup: 3v3 at a side basket. Mark five home bases around the arc. Everything inside the arc is lava.\n\nHow it runs: play live. A player without the ball has two seconds to get out of the lava to a home base, and escaping earns a point. When the spacing collapses the coach calls \"home bases\" and everyone finds one.\n\nOffense wins with: a score, plus a point for each escape.\n\nDefense wins with: a stop.\n\nSpartans setup: for players new to it, make only the key lava.",
+  SRC_TB,"https://transformingbball.com/constraints-led-approach-basketball"],
+ ["3v2 dominoes with floor is lava","Offense","Spacing","Floor is Lava","Stay spaced when you have the advantage",
+  "Setup: three on offense against two defenders. Inside the arc is lava.\n\nHow it runs: the offense plays its advantage. Catching the ball in the lava is a turnover, so players have to stay wide and move the ball to the open man.\n\nOffense wins with: a score.\n\nDefense wins with: a stop or a catch in the lava.\n\nSpartans setup: two groups of five rotate at one basket.",
+  SRC_TB,"https://transformingbball.com/using-floor-is-lava-in-youth-basketball"],
+ ["3v3 paint touch","Offense","Spacing","Drive and Kick","Get the ball to the paint, then find the open window",
+  "Setup: 3v3 at a side basket.\n\nHow it runs: play live with one rule. A shot from outside the paint does not count unless the ball has been in the paint first, by a pass or a drive. The drive pulls the defense in, and the other two players have to move to where the passer can see them.\n\nOffense wins with: a score that follows a paint touch.\n\nDefense wins with: a stop.",
+  "Gerard Hillier, published by Basketball Immersion","https://basketballimmersion.com/youth-basketball-3-on-3-accelerates-development/"],
+ ["3v3 wide space","Offense","Spacing","One Dribble","Use the whole floor with one dribble",
+  "Setup: 3v3 in a wide space, with the coach standing as an outlet.\n\nHow it runs: play live with one dribble allowed. A player in trouble can pass to the coach, and so can anyone when the coach claps twice. Use the live game only, not the walk-through that comes before it in the source.\n\nOffense wins with: a score.\n\nDefense wins with: a stop.",
+  "Mike Dunlap, published by Basketball Immersion","https://basketballimmersion.com/perimeter-player-development/"],
+ ["Relocation 3v3","Offense","Spacing","Drive and Kick","Move to a new window after the drive",
+  "Setup: 3v3 on one side of the floor.\n\nHow it runs: a player attacks a gap and passes out. The players without the ball do not stand still: they relocate by drifting, lifting or flaring to a new passing window.\n\nOffense wins with: a score after a relocation.\n\nDefense wins with: a stop.\n\nSpartans setup: uses half of a side basket, so two games can share one basket.",
+  SRC_TB,"https://transformingbball.com/small-sided-games-for-teaching-basketball-zone-offense-concepts/"],
+ ["Five spots 3v3","Offense","Spacing","Five Spots","Nobody stands in the paint",
+  "Setup: 3v3 at any basket. Put floor markers at both corners, both wings and the top.\n\nHow it runs: play live. No offensive player may stand in the paint. The markers show players where to spread out when they are not cutting.\n\nOffense wins with: a score.\n\nDefense wins with: a stop, or an offensive player standing in the paint.",
+  SRC_TB,"https://transformingbball.com/youth-basketball-principles-of-play-for-beginners"],
+ ["Coned-court 3v3","Offense","Spacing","Constrained Space","Play in the space a real game gives you",
+  "Setup: 3v3 at a side basket. Use cones to mark an out-of-bounds line that takes away part of the floor.\n\nHow it runs: play live inside the cones. Two or three players on a whole half court have gaps that never exist in 5v5. Shrinking the floor makes the spacing match a real game. Use three players, not two, when you want cuts away from the ball to score.\n\nOffense wins with: a score.\n\nDefense wins with: a stop, or the ball going outside the cones.",
+  SRC_TB,"https://transformingbball.com/why-you-need-to-constrain-space-in-small-sided-games"],
+ ["Find the gap 4v4","Offense","Spacing","Gaps","Space the floor to attack one defender",
+  "Setup: 4v4 or 5v5 in the half court.\n\nHow it runs: the offense spaces the floor so one defender is left alone to guard the ball with a wide gap beside him. A cut that fills toward the ball brings a help defender into the driving lane, so players learn when not to cut.\n\nOffense wins with: a score from a drive into an open gap.\n\nDefense wins with: a stop.",
+  SRC_TB,"https://transformingbball.com/basketball-spacing-double-gaps"],
+
+ ["3v3 off-ball screen scoring","Offense","Screening","Off-Ball Screen","A basket only counts off a screen",
+  "Setup: 3v3 at a side basket.\n\nHow it runs: play live with one rule. A basket counts only when it comes straight off a screen away from the ball, such as a down screen or a flare screen. Players stop standing and start looking for someone to screen.\n\nOffense wins with: a score off an off-ball screen.\n\nDefense wins with: a stop.",
+  "Gerard Hillier, published by Basketball Immersion","https://basketballimmersion.com/youth-basketball-3-on-3-accelerates-development/"],
+ ["3v3 up screen, down screen","Offense","Screening","Off-Ball Screen","Set it, use it, and guard it",
+  "Setup: 3v3 at a side basket.\n\nHow it runs: the offense uses an up screen or a down screen to get a player open, and the defense guards it. The source builds this in steps and the first steps have no defense. For this team start at the step where the offense can score, then play it fully live.\n\nOffense wins with: a score off the screen.\n\nDefense wins with: a stop.",
+  SRC_BI,"https://basketballimmersion.com/a-practical-guide-to-3-on-3/"],
+ ["3v3 cross-screen game","Offense","Screening","Cross Screen","Read how they guard the screen",
+  "Setup: 3v3 with the ball starting on the wing.\n\nHow it runs: the offense runs a cross screen. It stays on offense for three possessions. The defense guards the screen a different way each time, and the offense has to read it and take what is open.\n\nOffense wins with: a score.\n\nDefense wins with: a stop.",
+  SRC_BI,"https://basketballimmersion.com/play-design-lessons-from-steve-kerr/"],
+ ["2v2 ball screen: roll or pop","Offense","Screening","Ball Screen","Screener reads his own defender",
+  "Setup: 2v2 in pairs at a basket.\n\nHow it runs: play a live ball screen. The screener reads the defender guarding him. When that defender drops back, the screener pops out for the pass.\n\nOffense wins with: a score.\n\nDefense wins with: a stop.\n\nSpartans setup: an advanced read. For sixth graders, cut it down to one choice: roll or pop.",
+  SRC_BI,"https://basketballimmersion.com/concepts-and-trends-fiba-champions-league/"],
+ ["2v2 wall pick and roll","Offense","Screening","Ball Screen","Get to the rim off the ball screen",
+  "Setup: groups of four, 2v2. A row of cones stands in for the help defender.\n\nHow it runs: play a live pick and roll. The defense switches the screen. The offense has four seconds, and only a finish at the rim counts.\n\nOffense wins with: a finish at the rim inside four seconds.\n\nDefense wins with: a stop, or the clock running out.\n\nSpartans setup: three groups of four fit at one basket, taking turns.",
+  SRC_TB,"https://transformingbball.com/basketball-pick-and-roll"],
+ ["1v1+2 exit screen","Offense","Screening","Exit Screen","Curl or fade off the screen",
+  "Setup: groups of four. A shooter on the block with a defender, a screener in the short corner, a passer at the elbow.\n\nHow it runs: the shooter runs off the screen toward the corner. He reads his defender: curl when the defender trails him, fade when the defender goes under.\n\nOffense wins with: a score off the screen.\n\nDefense wins with: a stop.",
+  SRC_TB,"https://transformingbball.com/how-to-teach-the-exit-screen-in-basketball"],
+ ["3v3 exit screen start","Offense","Screening","Exit Screen","Start with a screen, then play",
+  "Setup: 3v3 at a side basket.\n\nHow it runs: every possession has to start with an exit screen, and after that it is live. Add a six-second clock to speed it up. The screener slips to the basket when both defenders jump out to the shooter.\n\nOffense wins with: a score.\n\nDefense wins with: a stop.",
+  SRC_TB,"https://transformingbball.com/how-to-teach-the-exit-screen-in-basketball"],
+ ["Battleship 3v3","Offense","Screening","Off-Ball Screen","Score off one action from four spots",
+  "Setup: 3v3 at a side basket.\n\nHow it runs: the offense is allowed one way to start its attack, for example a screen away or a flare screen. To win, it has to score four times off that action from four different spots on the floor. A stop gives the ball to the other team.\n\nOffense wins with: four scores off the action from four spots.\n\nDefense wins with: a stop, which earns the ball.",
+  SRC_TB,"https://transformingbball.com/games/battleship-3-on-3"],
+ ["2v2 train to trigger","Offense","Screening","Handoff","Two passes, so use a screen or a handoff",
+  "Setup: groups of four, 2v2, starting from a line.\n\nHow it runs: the pair has a limit of two passes. To get a shot it has to use a two-player action: a screen or a handoff.\n\nOffense wins with: a score.\n\nDefense wins with: a stop.",
+  SRC_TB,"https://transformingbball.com/basketball-decision-making"],
+
+ ["Piggy in the middle","Offense","Passing","Keepaway","Pass past a defender and move to get it back",
+  "Setup: groups of three, 2v1, in open floor. No basket needed.\n\nHow it runs: two players keep the ball away from one defender. When the defender deflects a pass, or the receiver needs more than two steps to catch it, the passer becomes the defender.\n\nOffense wins with: completed passes.\n\nDefense wins with: a deflection.\n\nSpartans setup: four or more groups fit around one basket area, so it works as a warmup for all 24.\n\nCoaching points:\n- Receiver moves to where the passer can see him",
+  SRC_TB,"https://transformingbball.com/basketball-passing-drills"],
+ ["Keepaway and pass touchdown","Offense","Passing","Keepaway","Move the ball with no dribble",
+  "Setup: a small marked space away from the basket, with two defenders.\n\nHow it runs: the offense moves and passes with no dribbling. One way to win is eight passes in a row. The other is to get the ball to the baseline for a touchdown.\n\nOffense wins with: eight passes in a row, or a touchdown at the baseline.\n\nDefense wins with: a steal or a deflection.\n\nSpartans setup: needs no basket, so it runs in open floor while the baskets are in use.",
+  SRC_TB,"https://transformingbball.com/basketball-passing-drills"],
+ ["Self-pass 1v1","Offense","Passing","Catch and Pivot","Catch, pivot and go in five seconds",
+  "Setup: pairs at a basket.\n\nHow it runs: the offensive player tosses the ball out to himself and catches it with the defender following. From the catch it is live 1v1 with a five-second clock. He has to use a different pivot each time.\n\nOffense wins with: a score inside five seconds.\n\nDefense wins with: a stop.",
+  SRC_TB,"https://transformingbball.com/basketball-passing-drills"],
+ ["Dribble, pivot and pass","Offense","Passing","Pressure","Make the pass with a defender on it",
+  "Setup: groups of three.\n\nHow it runs: the first player dribbles out and pivots. The second player defends the pass back. The first player has to get the ball to the third player past that defender.\n\nOffense wins with: a completed pass.\n\nDefense wins with: a deflection.",
+  SRC_TB,"https://transformingbball.com/basketball-passing-drills"],
+ ["Touchdown tag","Offense","Passing","No Dribble","Pass and move to score, no dribble",
+  "Setup: two teams in the half court. Many players can play at once.\n\nHow it runs: no dribbling and no travelling. A team scores when a player catches the ball inside the small arc under the basket and touches it down. The other team tries to intercept.\n\nOffense wins with: a touchdown under the basket.\n\nDefense wins with: an interception.\n\nSpartans setup: fits the warmup, since it needs no shooting.",
+  SRC_TB,"https://transformingbball.com/donor-sports-basketball"],
+ ["Live weave","Offense","Passing","Pass Ahead","Pass ahead for a layup against a defender",
+  "Setup: threes on the main court, with a defender added.\n\nHow it runs: this replaces the three-man weave. With a defender in it nothing is scripted. Each trip becomes an advantage or a disadvantage that the players have to solve, and it ends with a layup off a pass.\n\nOffense wins with: a layup off a pass.\n\nDefense wins with: a stop.\n\nSpartans setup: needs the length of the court.",
+  SRC_BI,"https://basketballimmersion.com/why-the-3-man-weave-drill-should-be-replaced/"],
+ ["3v3 overload","Offense","Passing","No Dribble","Ten passes in a tight space",
+  "Setup: 3v3 on one side of the floor, below the free-throw line.\n\nHow it runs: no dribble to begin with, one dribble later on. The offense gets a point for every completed pass, and a basket off a pass is worth 2. Use the live game only, not the walk-through that comes before it in the source.\n\nOffense wins with: 10 points.\n\nDefense wins with: a steal or a stop, which earns the ball.",
+  "Mike Dunlap, published by Basketball Immersion","https://basketballimmersion.com/perimeter-player-development/"],
+ ["Animals","Offense","Passing","Pressure","Beat three defenders with the pass",
+  "Setup: full court. Three on offense. One defender waits in each half and a third defender is free to go anywhere.\n\nHow it runs: the three offensive players have to score at the far basket using passes only.\n\nOffense wins with: a score at the far basket.\n\nDefense wins with: a steal or a stop.\n\nSpartans setup: needs the length of the court.",
+  "Francesco Rossi, published by Transforming Basketball","https://transformingbball.com/basketball-passing-drills"],
+ ["3v2 engage the helper","Offense","Passing","Drive and Kick","Make the helper commit, then pass",
+  "Setup: three on offense against two defenders, starting above the foul-line area.\n\nHow it runs: the ball handler attacks. He has to make a help defender commit to him before he passes out. The receiver shoots off the catch.\n\nOffense wins with: a catch-and-shoot basket off the pass.\n\nDefense wins with: a stop.\n\nSpartans setup: two groups of five rotate at one basket.",
+  SRC_TB,"https://transformingbball.com/small-sided-games-for-teaching-basketball-zone-offense-concepts/"]
+];
+function seedSpartansLibrary(){if((ST.spaLib||0)>=SPA_LIB_V)return;if(!/spartans/i.test(((ST.team||{}).name||'')))return;ST.spaLib=SPA_LIB_V;
+  if(!Array.isArray(ST.taxonomy))ST.taxonomy=[];const D=drills();const touched=new Set();
+  /* 1. an empty category that has no name, or repeats another category in different capitals, is folded in and removed */
+  const canon={};ST.taxonomy.forEach(c=>{const k=(c.name||'').trim().toLowerCase();if(!k)return;const n=D.filter(d=>d.cat===c.name).length;if(!canon[k]||n>canon[k].n)canon[k]={c,n};});
+  const catFix={};ST.taxonomy=ST.taxonomy.filter(c=>{const k=(c.name||'').trim().toLowerCase();const n=D.filter(d=>d.cat===c.name).length;if(!k)return n>0;const keep=canon[k].c;if(keep===c)return true;
+    catFix[c.name]=keep.name;(c.focuses||[]).forEach(f=>{taxEnsure(keep.name,f.name);(f.subs||[]).forEach(s=>taxEnsure(keep.name,f.name,s));});D.forEach(d=>{if(d.cat===c.name)d.cat=keep.name;});return false;});
+  /* 2. existing drills move to the emphasis they train; a drill the coach already filed somewhere else is left alone */
+  D.forEach(d=>{const r=SPA_REFILE[d.name];if(r&&(!d.cat||(d.cat===r[0]&&d.focus===r[1]))){d.cat=r[2];d.focus=r[3];}else{const m=SPA_FOCUS_MAP[d.cat+'|'+d.focus];if(m){d.cat=m[0];d.focus=m[1];}else return;}taxEnsure(d.cat,d.focus,d.sub);});
+  /* 3. saved practices and the team's plans carry the same names, so Track adds everything up under one structure */
+  const fixB=b=>{let h=false;if(catFix[b.cat]){b.cat=catFix[b.cat];h=true;}const m=SPA_FOCUS_MAP[b.cat+'|'+b.focus];if(m){b.cat=m[0];b.focus=m[1];h=true;}return h;};
+  Object.values(LIB||{}).forEach(p=>{let h=false;(p&&p.blocks||[]).forEach(b=>{if(fixB(b))h=true;});if(h){touched.add(p.id);try{if(typeof dbDirty!=='undefined'&&dbDirty&&dbDirty.add)dbDirty.add(p.id);}catch(e){}}});
+  templates().forEach(t=>(t.blocks||[]).forEach(fixB));
+  /* 4. the game-based drills; a drill already in the library under the same name is not replaced */
+  SPA_DRILLS.forEach(([name,cat,focus,sub,obj,desc,by,url])=>{taxEnsure(cat,focus,sub);if(drillFind(name))return;D.push({id:uid(),name,cat,focus,sub,obj,desc,descSeeded:true,descHash:descHash(desc),src:{by,url}});});
+  /* 5. old focuses with nothing left in them go; the six emphases lead their category; Offense and Defense lead the list */
+  const used=new Set();D.forEach(d=>used.add(d.cat+'|'+d.focus));Object.values(LIB||{}).forEach(p=>(p&&p.blocks||[]).forEach(b=>used.add(b.cat+'|'+b.focus)));templates().forEach(t=>(t.blocks||[]).forEach(b=>used.add(b.cat+'|'+b.focus)));
+  ST.taxonomy.forEach(c=>{c.focuses=(c.focuses||[]).filter(f=>!Object.keys(SPA_FOCUS_MAP).includes(c.name+'|'+f.name)||used.has(c.name+'|'+f.name));const o=SPA_ORDER[c.name];if(o){const r=f=>{const k=o.indexOf(f.name);return k<0?o.length:k;};c.focuses=c.focuses.map((f,i)=>[f,i]).sort((a,b)=>r(a[0])-r(b[0])||a[1]-b[1]).map(x=>x[0]);}});
+  const co=['Offense','Defense','Live','Warmup'];const cr=c=>{const k=co.indexOf(c.name);return k<0?co.length:k;};ST.taxonomy=ST.taxonomy.map((c,i)=>[c,i]).sort((a,b)=>cr(a[0])-cr(b[0])||a[1]-b[1]).map(x=>x[0]);
+  try{saveLocal();}catch(e){}}
+
 /* Roster sections are the coach's own: nothing is seeded. Teams that already have sections keep them. */
 function seedRosterSecs(){ST.rosterSecsSeeded=true;
   /* one-time: a team using the handler, shooter and connector roles gets the fourth, the finisher */
