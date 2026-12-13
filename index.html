@@ -826,10 +826,15 @@ a.lk,a.lk-btn{color:inherit}
 .court-ref .cr-t{font-family:var(--font-display);font-size:16px;letter-spacing:-.01em;flex:1}
 .court-ref .cr-step{font-family:var(--font-mono);font-size:10px;color:var(--ink-faint);letter-spacing:.06em;min-width:34px}
 .court-ref .btn.on{color:var(--ink);background:var(--bg-4)}
-.court-desc{padding:10px 14px;border-bottom:1px solid var(--border-color);background:var(--bg-2)}
+.court-body{flex:1;min-height:0;display:flex}.court-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.court-desc{flex:none;width:400px;max-width:44vw;overflow-y:auto;padding:16px;border-left:1px solid var(--border-color);background:var(--bg-2);animation:cdIn .18s ease-out}
+@keyframes cdIn{from{transform:translateX(28px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.court-desc{animation:none}}
+.dl-dh.noic{grid-template-columns:minmax(0,1fr) 28px}
+@media (max-width:820px){.court-body{flex-direction:column-reverse}.court-desc{width:auto;max-width:none;max-height:40vh;border-left:none;border-bottom:1px solid var(--border-color)}}
 .court-desc.off{display:none}
 .court-desc textarea{width:100%;font-size:13px;line-height:1.5;resize:vertical}
-.court-desc .cd-t{font-size:14px;line-height:1.55;color:var(--ink);white-space:pre-wrap;max-width:860px}
+.court-desc .cd-t{font-size:13px;line-height:1.5;color:var(--ink)}
 .court-wrap .diagram{position:absolute;inset:0;pointer-events:none;transition:opacity var(--t-fast)}
 .court-wrap .diagram svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .court-wrap .diagram.off{opacity:0}
@@ -1474,8 +1479,9 @@ function tokenSvg(p,hasBall){if(p.t==='cone')return `<g><path d="M${p.x} ${p.y-1
   if(r&&r.photo){const cid='tk'+Math.random().toString(36).slice(2,8);return `<g><clipPath id="${cid}"><circle cx="${p.x}" cy="${p.y}" r="12"/></clipPath><image href="${r.photo}" x="${p.x-12}" y="${p.y-12}" width="24" height="24" clip-path="url(#${cid})" preserveAspectRatio="xMidYMid slice"/><circle cx="${p.x}" cy="${p.y}" r="12" fill="none" stroke="${ring}" stroke-width="${hasBall?3.5:3}"/></g>`;}
   const label=r?initialsOf(r.name):(p.n||'');const fs=String(label).length>1?10:13;
   return `<g><circle cx="${p.x}" cy="${p.y}" r="12" fill="${hasBall?'#E85D2C':'#fff'}" stroke="#111" stroke-width="3"/><text x="${p.x}" y="${p.y+(fs>11?4.5:3.8)}" text-anchor="middle" font-size="${fs}" font-weight="700" font-family="Archivo,sans-serif" fill="#111">${esc(label)}</text></g>`;}
-function diag(players,moves){const P=players.map(p=>tokenSvg(p,!!p.ball)).join('');
-  const M=moves.map(m=>{const [x1,y1]=m.f,[x2,y2]=m.t;const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;const ex=x2-ux*14,ey=y2-uy*14;
+/* A still never shows the whole sequence: it draws only the opening action (the first move and whatever happens at the same time), like the first frame of a multi-frame diagram. Every move is still stored with it, so it plays in full. The drawing view passes all=true, since the coach has to see each line he adds. */
+function diag(players,moves,all){const P=players.map(p=>tokenSvg(p,!!p.ball)).join('');let shown=moves;if(!all){shown=[];for(const m of moves){if(shown.length&&!m.w)break;shown.push(m);}}
+  const M=shown.map(m=>{const [x1,y1]=m.f,[x2,y2]=m.t;const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;const ex=x2-ux*14,ey=y2-uy*14;
     if(m.k==='screen'){const px=-uy*12,py=ux*12;return `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}"/><line x1="${ex+px}" y1="${ey+py}" x2="${ex-px}" y2="${ey-py}" stroke-width="4"/>`;}
     if(m.k==='dribble'){const n=Math.max(2,Math.round(L/14));let d=`M${x1} ${y1}`;for(let i=1;i<=n;i++){const t=i/n;const sx=x1+dx*t,sy=y1+dy*t;const off=(i%2?1:-1)*6;d+=` Q${x1+dx*(t-.5/n)-uy*off} ${y1+dy*(t-.5/n)+ux*off} ${sx} ${sy}`;}return `<path d="${d}" fill="none"/><polygon points="${x2},${y2} ${ex-uy*6},${ey+ux*6} ${ex+uy*6},${ey-ux*6}" fill="#111"/>`;}
     if(m.k==='shot'){return `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke-dasharray="3 5" stroke-width="2.5"/><circle cx="${x2}" cy="${y2}" r="7" fill="none" stroke="#111" stroke-width="2"/>`;}
@@ -1486,6 +1492,8 @@ function diagMoveSvg(m){const [x1,y1]=m.f,[x2,y2]=m.t;const dx=x2-x1,dy=y2-y1,L=
   if(m.k==='dribble'){const n=Math.max(2,Math.round(L/14));let d=`M${x1} ${y1}`;for(let i=1;i<=n;i++){const t=i/n;const sx=x1+dx*t,sy=y1+dy*t;const off=(i%2?1:-1)*6;d+=` Q${x1+dx*(t-.5/n)-uy*off} ${y1+dy*(t-.5/n)+ux*off} ${sx} ${sy}`;}return `<path d="${d}" fill="none"/><polygon points="${x2},${y2} ${ex-uy*6},${ey+ux*6} ${ex+uy*6},${ey-ux*6}" fill="#111"/>`;}
   if(m.k==='shot'){return `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke-dasharray="3 5" stroke-width="2.5"/><circle cx="${x2}" cy="${y2}" r="7" fill="none" stroke="#111" stroke-width="2"/>`;}
     const dash=m.k==='pass'?' stroke-dasharray="8 6"':'';return `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}"${dash}/><polygon points="${x2},${y2} ${ex-uy*6},${ey+ux*6} ${ex+uy*6},${ey-ux*6}" fill="#111"/>`;}
+/* A diagram saved by an older build was drawn with every move on it; redraw it as a first-frame still */
+function diagStill(svg){const d=diagAnimData(svg);return d?diag(d.players,d.moves):svg;}
 function diagAnimData(svg){const m=/data-anim='([^']*)'/.exec(svg||'');if(!m)return null;try{const d=JSON.parse(m[1]);return d&&d.moves&&d.moves.length?d:null;}catch(e){return null;}}
 /* Court: play the diagram move by move, on a timeline. Players travel their cuts, dribbles and screens; the ball travels a pass and changes hands.
    The whole animation is worked out up front as timed steps, so any moment can be drawn directly. That is what lets the play button at the bottom of the court window act as a scrubber:
@@ -1574,8 +1582,12 @@ function openDescEditor(title,txt,onSave){document.querySelectorAll('.dlg-ov.des
   document.body.appendChild(ov);ov.querySelector('#dsSetup').focus();}
 /* Court: the drill's or play's description, read on the floor and edited by the head coach */
 function refEntity(){const r=CT.ref||{};if(r.playId){for(const sec of ST.playbook)for(const g of sec.groups){const p=g.plays.find(x=>x.id===r.playId);if(p)return p;}return null;}if(r.drillId)return drills().find(x=>x.id===r.drillId)||null;return null;}
-function refDescHtml(){const e=refEntity();if(!e)return '';const txt=(e.desc||'').trim();const can=isHead()&&seasonEditable();
-  return `<div class="court-desc ${CT.descOpen?'':'off'}" id="courtDesc"><div class="cd-t">${txt?descHtml(txt):'<div class="hint" style="margin:0">No description yet.'+(can?'':' The head coach writes one from the drill editor or here.')+'</div>'}</div>${can?`<div style="margin-top:10px"><button class="btn btn-secondary btn-sm" id="ctDescEdit">${txt?'Edit description':'Write description'}</button></div>`:''}</div>`;}
+function refDescHtml(){const e=refEntity();if(!e)return '';const txt=(e.desc||'').trim();const can=isHead()&&seasonEditable();const isDrill=drills().includes(e);const key=isDrill?drillCatKey(e):'';const path=isDrill?[key===DNONE?'Uncategorized':e.cat,e.focus,e.sub].filter(Boolean):[];
+  return `<aside class="court-desc ${CT.descOpen?'':'off'}" id="courtDesc" aria-label="Description"><div class="dl-dh ${isDrill?'':'noic'}">${isDrill?catIcon(key):''}<div class="dl-dt"><h3>${esc(e.name||(CT.ref&&CT.ref.title)||'')}</h3>${path.length?`<div class="dl-path">${path.map(esc).join(' <i>›</i> ')}</div>`:''}</div><button class="tx-x" id="ctDescX" title="Close description" aria-label="Close description">✕</button></div>
+    ${e.obj?`<div class="dl-sec"><div class="micro">Objective</div><div class="dl-obj">${esc(e.obj)}</div></div>`:''}
+    <div class="dl-sec cd-t">${txt?descHtml(txt):'<div class="hint" style="margin:0">No description yet.'+(can?'':' The head coach writes one from the drill editor or here.')+'</div>'}</div>
+    ${e.src&&e.src.url?`<div class="dl-src"><span class="micro">Source</span><span>${esc(e.src.by||'')}</span><a href="${esc(e.src.url)}" target="_blank" rel="noopener noreferrer">Open the source page</a></div>`:''}
+    ${can?`<div class="dl-act"><button class="btn btn-secondary btn-sm" id="ctDescEdit">${txt?'Edit description':'Write description'}</button></div>`:''}</aside>`;}
 
 const DIAGRAMS={
   /* Motion offense install (Spartan Basketball deck). Rim at the top of the frame. */
@@ -2684,7 +2696,7 @@ function catIcon(n){const k=catKind(n);if(k==='other'){const nm=String(n||'').tr
   const A=CAT_ART[k];return `<span class="ci" style="--cc:${A.c}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round">${A.p}</svg></span>`;}
 const drillCatKey=d=>ST.taxonomy.some(c=>c.name===d.cat)?d.cat:DNONE;
 function drillSubs(cat,focus){const c=ST.taxonomy.find(x=>x.name===cat),f=c&&c.focuses.find(x=>x.name===focus);const out=new Set(f?f.subs:[]);drills().forEach(d=>{if(d.cat===cat&&d.focus===focus&&d.sub)out.add(d.sub);});return [...out];}
-function drillThumb(d){const m=d.media||{};if(treeDiagramHas(m.diagram))return slotThumb(m.diagram);const svg=m.svg||diagramFor(d.name,d.luceo);if(!svg)return '';const court=markupHalf().replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'').replace(/stroke="#333"/,'stroke="#111"');return `<svg viewBox="0 0 500 470" xmlns="http://www.w3.org/2000/svg"><rect width="500" height="470" fill="#fff"/>${court}${svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'')}</svg>`;}
+function drillThumb(d){const m=d.media||{};if(treeDiagramHas(m.diagram))return slotThumb(m.diagram);const svg=diagStill(diagramFor(d.name,d.luceo)||m.svg);if(!svg)return '';const court=markupHalf().replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'').replace(/stroke="#333"/,'stroke="#111"');return `<svg viewBox="0 0 500 470" xmlns="http://www.w3.org/2000/svg"><rect width="500" height="470" fill="#fff"/>${court}${svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'')}</svg>`;}
 /* Opens the drill's diagram in the court window, where it plays move by move */
 function drillPlay(id){const d=drills().find(x=>x.id===id);if(!d)return;const refs=mediaRefs(d.media,{title:d.name,own:'Your drills',lib:'Luceo Drill Library',drillId:d.id,desc:d.desc},diagramFor(d.name,d.luceo)).filter(r=>r.label==='Diagram');if(refs.length)refs[0].go();}
 function drillView(v){DV=v;try{localStorage.setItem('luceo.drillView',v);}catch(e){}renderDrillRows();}
@@ -3723,7 +3735,7 @@ function openSectionTally(secName){document.querySelectorAll('.dlg-ov.sec-tally'
 
 /* ── Court markup screen ───────────────────────────────── */
 const CT={color:null,cur:null,wood:true,ref:null,hideRef:false,tool:'pen',simul:false,pend:null,hist:[]};try{if(localStorage.getItem('luceo.courtFloor')==='white')CT.wood=false;}catch(e){}
-function openCourt(ref,target){const C=courtState();CT.hist=[];CT.pend=null;if(ref){CT.ref=ref;}else if(ref===null)CT.ref=null;if(target!==undefined)CT.target=target;const view=!!CT.ref&&!CT.target; // viewing a drill or play diagram: the practice whiteboard (its strokes and tokens) stays off the floor
+function openCourt(ref,target){const C=courtState();CT.hist=[];CT.pend=null;if(CT.descOpen===undefined)CT.descOpen=true; /* the description panel starts open; closing it is remembered until the builder is reloaded */if(ref){CT.ref=ref;}else if(ref===null)CT.ref=null;if(target!==undefined)CT.target=target;const view=!!CT.ref&&!CT.target; // viewing a drill or play diagram: the practice whiteboard (its strokes and tokens) stays off the floor
   CT.color=CT.color||(ST.team.accent||'#E85D2C');if(CT.color==='#ECECEC')CT.color='#111111';document.querySelectorAll('.court-ov').forEach(x=>x.remove());
   const pers=()=>{if(CT.target&&CT.target.ro)return;persist(CT.target?'settings':'practice');};const slot=CT.target||C.slots[C.active];const full=slot.full;const ov=document.createElement('div');ov.className='court-ov'+(view?' view':'');ov.id='courtOv';
   ov.innerHTML=`<div class="court-bar"><div class="court-tools">
@@ -3749,14 +3761,14 @@ function openCourt(ref,target){const C=courtState();CT.hist=[];CT.pend=null;if(r
       
       ${full?'':`<span class="tool-hint" id="ctToolHint"></span>`}
     </div>
-    ${CT.ref?`<div class="court-ref"><span class="cr-src">${esc(CT.ref.source)}</span><span class="cr-t">${esc(CT.ref.title)}</span>${CT.target?'<span class="hint" style="margin:0">Draw this drill. Open Draw, pick a pen, and sketch. Done saves it to the drill.</span>':CT.ref.svg?`<button class="btn btn-ghost btn-sm" id="ctHide">${CT.hideRef?'Show diagram':'Hide diagram'}</button>`:'<span class="hint" style="margin:0">No diagram on file</span>'}${CT.target?'':'<button class="btn btn-ghost btn-sm" id="ctBlank">Blank court</button>'}${!CT.target&&refEntity()?`<button class="btn btn-ghost btn-sm ${CT.descOpen?'on':''}" id="ctDesc">${CT.descOpen?'Hide description':'Description'}</button>`:''}</div>${CT.target?'':refDescHtml()}`:''}
-    <div class="court-stage ${full?'fit':'bleed'}"><div class="court-wrap ${CT.wood?'wood':''}" id="courtWrap"><div class="floor" id="courtFloor">${CT.wood?woodSvg(true):''}</div>${fullCourt()}${CT.ref&&CT.ref.svg?`<div class="diagram ${CT.hideRef?'off':''}" id="courtDiag"><svg viewBox="0 0 500 940"><svg x="34" y="34" width="432" height="436" viewBox="0 0 500 470" preserveAspectRatio="none">${CT.ref.svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'')}</svg></svg></div>`:''}<div class="diagram" id="courtAuth"><svg viewBox="0 0 500 940"><svg x="34" y="34" width="432" height="436" viewBox="0 0 500 470" preserveAspectRatio="none"></svg></svg></div><canvas id="courtCanvas"></canvas></div></div>
-    <div class="ct-scrub" id="ctScrub" hidden><span class="cs-step" id="ctStep"></span><div class="cs-track" id="csTrack"><div class="cs-fill"></div><button class="cs-btn" id="ctPlay" aria-label="Play" title="Tap to play or pause. Press and hold to drag through the animation."></button></div></div>`;
+    ${CT.ref?`<div class="court-ref"><span class="cr-src">${esc(CT.ref.source)}</span><span class="cr-t">${esc(CT.ref.title)}</span>${CT.target?'<span class="hint" style="margin:0">Draw this drill. Open Draw, pick a pen, and sketch. Done saves it to the drill.</span>':CT.ref.svg?`<button class="btn btn-ghost btn-sm" id="ctHide">${CT.hideRef?'Show diagram':'Hide diagram'}</button>`:'<span class="hint" style="margin:0">No diagram on file</span>'}${CT.target?'':'<button class="btn btn-ghost btn-sm" id="ctBlank">Blank court</button>'}${!CT.target&&refEntity()?`<button class="btn btn-ghost btn-sm ${CT.descOpen?'on':''}" id="ctDesc">${CT.descOpen?'Hide description':'Description'}</button>`:''}</div>`:''}
+    <div class="court-body"><div class="court-main"><div class="court-stage ${full?'fit':'bleed'}"><div class="court-wrap ${CT.wood?'wood':''}" id="courtWrap"><div class="floor" id="courtFloor">${CT.wood?woodSvg(true):''}</div>${fullCourt()}${CT.ref&&CT.ref.svg?`<div class="diagram ${CT.hideRef?'off':''}" id="courtDiag"><svg viewBox="0 0 500 940"><svg x="34" y="34" width="432" height="436" viewBox="0 0 500 470" preserveAspectRatio="none">${diagStill(CT.ref.svg).replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'')}</svg></svg></div>`:''}<div class="diagram" id="courtAuth"><svg viewBox="0 0 500 940"><svg x="34" y="34" width="432" height="436" viewBox="0 0 500 470" preserveAspectRatio="none"></svg></svg></div><canvas id="courtCanvas"></canvas></div></div>
+    <div class="ct-scrub" id="ctScrub" hidden><span class="cs-step" id="ctStep"></span><div class="cs-track" id="csTrack"><div class="cs-fill"></div><button class="cs-btn" id="ctPlay" aria-label="Play" title="Tap to play or pause. Press and hold to drag through the animation."></button></div></div></div>${CT.ref&&!CT.target?refDescHtml():''}</div>`;
   document.body.appendChild(ov);
   /* Authored diagram: players and movement lines in half-court units (500x470), same model as the starter diagrams, so it plays with diagPlay. */
   const anim=()=>{if(!slot.anim||!Array.isArray(slot.anim.players))slot.anim={players:[],moves:[]};if(!Array.isArray(slot.anim.moves))slot.anim.moves=[];slot.anim.players=slot.anim.players.filter(p=>!p.r||ST.roster.some(r=>r.id===p.r)||(p.t==='x'));if(slot.pucks&&Object.keys(slot.pucks).length){Object.entries(slot.pucks).forEach(([id,pos])=>{if(!slot.anim.players.some(p=>p.r===id))slot.anim.players.push({x:Math.round((pos.x*500-34)*500/432),y:Math.round((pos.y*940-34)*470/436),r:id});});slot.pucks={};}return slot.anim;};
   const authSvg=ov.querySelector('#courtAuth svg svg');
-  const renderAuth=()=>{const A=anim();authSvg.innerHTML=(!view&&(A.players.length||A.moves.length))?diag(A.players,A.moves).replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,''):'';if(!view&&ANIM&&ANIM.ov===ov)diagStop(ov);const sb=ov.querySelector('#ctScrub');if(sb&&sb._refresh)sb._refresh();};
+  const renderAuth=()=>{const A=anim();authSvg.innerHTML=(!view&&(A.players.length||A.moves.length))?diag(A.players,A.moves,true).replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,''):'';if(!view&&ANIM&&ANIM.ov===ov)diagStop(ov);const sb=ov.querySelector('#ctScrub');if(sb&&sb._refresh)sb._refresh();};
   const TOOL_HINT={pen:'Freehand. Lines are drawn as you move.',o:'Tap the court to place a numbered player. Tap a token to assign a roster player, renumber or remove it. Drag to move.',x:'Tap the court to place a defender. Drag to move.',cone:'Tap the court to place a cone. Drag to move. Tap a cone to remove it.',ball:'Tap a player to give him the ball.',cut:'Tap or drag from a player to where he cuts.',dribble:'Tap or drag from the ball handler to where he dribbles.',pass:'Tap or drag from the ball to the receiver.',screen:'Tap or drag from the screener to where he sets the screen.',shot:'Tap anywhere: the ball handler shoots.'};
   const hintEl=ov.querySelector('#ctToolHint');const setHint=t=>{if(hintEl)hintEl.textContent=t;};
   const toHalf=([fx,fy])=>[Math.round((fx*500-34)*500/432),Math.round((fy*940-34)*470/436)];
@@ -3825,7 +3837,7 @@ function openCourt(ref,target){const C=courtState();CT.hist=[];CT.pend=null;if(r
   ov.querySelector('#ctClose').addEventListener('click',()=>{diagStop(ov);ov.remove();window.removeEventListener('resize',size);const t=CT.target;CT.target=null;if(t&&CT.targetBack){const f=CT.targetBack;CT.targetBack=null;f();}else renderLive();});
   
   const db=ov.querySelector('#ctDesc');if(db)db.addEventListener('click',()=>{CT.descOpen=!CT.descOpen;const pnl=ov.querySelector('#courtDesc');if(pnl)pnl.classList.toggle('off',!CT.descOpen);db.classList.toggle('on',CT.descOpen);db.textContent=CT.descOpen?'Hide description':'Description';requestAnimationFrame(size);});
-  ov.addEventListener('click',ev=>{if(!ev.target.closest('#ctDescEdit'))return;const e=refEntity();if(!e)return;openDescEditor((CT.ref&&CT.ref.title)||e.name||'Description',e.desc||'',t=>{e.desc=t;persist('settings');const pnl=ov.querySelector('#courtDesc');if(pnl){const w=document.createElement('div');w.innerHTML=refDescHtml();pnl.replaceWith(w.firstElementChild);}requestAnimationFrame(size);});});
+  ov.addEventListener('click',ev=>{if(ev.target.closest('#ctDescX')){const b=ov.querySelector('#ctDesc');if(b)b.click();return;}if(!ev.target.closest('#ctDescEdit'))return;const e=refEntity();if(!e)return;openDescEditor((CT.ref&&CT.ref.title)||e.name||'Description',e.desc||'',t=>{e.desc=t;persist('settings');const pnl=ov.querySelector('#courtDesc');if(pnl){const w=document.createElement('div');w.innerHTML=refDescHtml();pnl.replaceWith(w.firstElementChild);}requestAnimationFrame(size);});});
   const hb=ov.querySelector('#ctHide');if(hb)hb.addEventListener('click',()=>{CT.hideRef=!CT.hideRef;ov.querySelector('#courtDiag').classList.toggle('off',CT.hideRef);hb.textContent=CT.hideRef?'Show diagram':'Hide diagram';});
   const bb=ov.querySelector('#ctBlank');if(bb)bb.addEventListener('click',()=>{diagStop(ov);ov.remove();openCourt(null);});
   window.addEventListener('resize',size);requestAnimationFrame(size);}
@@ -3906,7 +3918,7 @@ let PDF_BUSY=false;
 function drillStaticSvg(l){const d=drillOf(l);const m=d&&d.media||{};const court=markupHalf().replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'').replace(/stroke="#333"/,'stroke="#111"');
   const wrap=inner=>`<svg viewBox="0 0 500 470" xmlns="http://www.w3.org/2000/svg"><rect width="500" height="470" fill="#fff"/>${court}${inner}</svg>`;
   if(m.diagram&&((m.diagram.strokes||[]).length||(m.diagram.anim&&(m.diagram.anim.players||[]).length)))return slotThumb(m.diagram);
-  const svg=m.svg||diagramFor(l.text,l.luceo);if(svg)return wrap(svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,''));return null;}
+  const svg=diagStill(diagramFor(l.text,l.luceo)||m.svg);if(svg)return wrap(svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,''));return null;}
 function pdfHeadHtml(sub){const t=ST.team;const m=S.meta;const initial=(t.name||'L').trim().charAt(0).toUpperCase();return `<div class="pb-head"><div class="sh-logo">${t.logo?`<img src="${t.logo}" alt="">`:`<div class="mono-mark">${esc(initial)}</div>`}</div><div><div class="sh-team">${esc(t.name)}</div><div class="pb-ptitle">${esc(m.label)} #${esc(m.number)}${m.title?' · '+esc(m.title):''}</div></div><div class="sh-date"><div class="d">${esc(fmtDate(m.date))}</div><div class="t">${sub}</div></div></div>`;}
 /* Objectives and Terminology pages: only when the view is on and there is something to print */
 function listPagesHtml(){const out=[];
