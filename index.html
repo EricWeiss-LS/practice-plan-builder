@@ -1236,6 +1236,12 @@ a.lk,a.lk-btn{color:inherit}
 .dc-vt button{font-family:var(--font-display);font-weight:400;font-size:11pt;letter-spacing:.01em;padding:6px 14px}
 .rp-bar{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin:0 0 12px}
 .rp-tools{margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rp-af{margin-left:0}
+.rp-af>summary{font-weight:700;color:var(--ink)}
+.rp-af>div{min-width:270px}
+.rp-af>div button{display:grid;gap:2px}
+.rp-af>div button b{font-weight:700;color:var(--ink);font-size:12px}
+.rp-af>div button span{font-size:11px;color:var(--ink-dim)}
 .rp-half{margin-top:18px}
 .rp-half:first-of-type{margin-top:0}
 .rp-hh{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px 6px;border-bottom:1px solid var(--border-color);margin-bottom:8px}
@@ -2271,16 +2277,29 @@ function playersRailHtml(mg,ed){
 /* Rotation: the second view of the depth chart. Not a game tool. Each half is five rows, one per player on the floor. A coach taps a row, picks a player from a small depth chart, and the player lands as a 5-minute bar. Bars are dragged by the middle to move and by an edge to lengthen or shorten, so a coach can see who shares the floor with whom and plan practice pairings from it. */
 const ROT_HALF=20,ROT_ROWS=5,ROT_LEN=5;let DC_VIEW='chart';try{DC_VIEW=localStorage.getItem('luceo.depthView')==='rot'?'rot':'chart';}catch(e){}
 function depthView(v){DC_VIEW=v==='rot'?'rot':'chart';try{localStorage.setItem('luceo.depthView',DC_VIEW);}catch(e){}renderSheet();}
-function rot(){let R=ST.rot;if(!R||typeof R!=='object'||!Array.isArray(R.segs))R=ST.rot={segs:[]};const live=new Set(ST.roster.map(r=>r.id));R.segs=R.segs.filter(s=>s&&live.has(s.pid)&&s.b>s.a);return R;}
+function rot(){let R=ST.rot;if(!R||typeof R!=='object'||!Array.isArray(R.segs))R=ST.rot={segs:[]};const live=new Set(ST.roster.map(r=>r.id));R.segs=R.segs.filter(s=>s&&live.has(s.pid)&&s.b>s.a);
+  /* Until the coach places, moves or auto-fills anything, the rotation is simply the starters opening each half, and it follows the depth chart */
+  if(R.seedSig===undefined&&R.segs.length&&!R.auto)R.touched=1; /* a rotation built before starters were automatic is the coach's own: leave it alone */
+  if(!R.touched&&!R.auto){const five=rotStarters();const sig=five.join(',');if(R.seedSig!==sig||(!R.segs.length&&five.some(Boolean))){R.seedSig=sig;R.segs=[];for(let h=0;h<2;h++)five.forEach((pid,row)=>{if(pid)R.segs.push({id:'seed-'+h+'-'+row,h,row,pid,a:0,b:ROT_LEN});});}}
+  return R;}
+function rotStarters(){const D=ST.depth;if(!D||!Array.isArray(D.cols)||!Array.isArray(D.charts)||!D.charts.length)return [];const ch=D.charts.find(c=>c.id===DC_CUR)||D.charts[0];return D.cols.slice(0,ROT_ROWS).map(c=>{const a=ch.slots&&ch.slots[c.id];return (Array.isArray(a)&&a[0])||null;});}
 /* A player's minutes so far, counted through the end of this bar: his first bar shows its own length, each later one the running total */
 const rotCum=s=>rot().segs.filter(x=>x.pid===s.pid&&(x===s||x.h<s.h||(x.h===s.h&&x.a<s.a))).reduce((n,x)=>n+(x.b-x.a),0);
 /* true when this player is already on the floor in another bar during a..b of that half */
 function rotBusy(pid,h,a,b,skip){return rot().segs.some(s=>s.id!==skip&&s.pid===pid&&s.h===h&&s.a<b&&a<s.b);}
 /* the free stretch of a row around a bar (or around a minute, for a new one) */
 function rotRoom(h,row,a,b,skip){let lo=0,hi=ROT_HALF;rot().segs.forEach(s=>{if(s.id===skip||s.h!==h||s.row!==row)return;if(s.b<=a)lo=Math.max(lo,s.b);else if(s.a>=b)hi=Math.min(hi,s.a);});return [lo,hi];}
-async function rotClear(){const R=rot();if(!R.segs.length)return;if(!await ask('Clear the whole rotation?','Clear'))return;R.segs=[];up('settings');}
-/* The five starters on this chart, one per row, for the first five minutes */
-function rotStart(){const R=rot();const D=depth(),ch=depthChart();const five=D.cols.slice(0,ROT_ROWS).map(c=>ch.slots[c.id][0]||null);if(!five.some(Boolean)){toast('No starters on the depth chart yet.');return;}R.segs=R.segs.filter(s=>!(s.h===0&&s.a<ROT_LEN));five.forEach((pid,row)=>{if(!pid)return;const [,hi]=rotRoom(0,row,0,0);const b=Math.min(ROT_LEN,hi);if(b>=1)R.segs.push({id:uid(),h:0,row,pid,a:0,b});});up('settings');toast('Starters placed in the first five minutes');}
+async function rotClear(){const R=rot();if((R.touched||R.auto)&&!await ask('Reset the rotation? Everything placed is removed and the starters go back to opening each half.','Reset'))return;R.segs=[];delete R.touched;delete R.auto;delete R.seedSig;up('settings');}
+/* Auto-fill builds every row from its depth chart column: starter, backup, third. Starters open and close each half in both plans. Substitutions are staggered a minute or two from row to row so the five do not all change at once. */
+function rotBuild(mode){const D=depth(),ch=depthChart();const out=[];const S=(h,row,pid,a,b)=>{if(pid&&b>a)out.push({id:uid(),h,row,pid,a,b});};
+  D.cols.slice(0,ROT_ROWS).forEach((c,row)=>{const ps=ch.slots[c.id].filter(Boolean);const o=row%3;if(!ps.length)return;
+    for(let h=0;h<2;h++){const [p,q,t]=ps;
+      if(ps.length===1)S(h,row,p,0,ROT_HALF);
+      else if(ps.length===2){if(mode==='skill'){S(h,row,p,0,7+o);S(h,row,q,7+o,12+o);S(h,row,p,12+o,ROT_HALF);}else{S(h,row,p,0,4+o);S(h,row,q,4+o,14+o);S(h,row,p,14+o,ROT_HALF);}}
+      else if(mode==='skill'){S(h,row,p,0,6+o);S(h,row,q,6+o,10+o);S(h,row,t,10+o,13+o);S(h,row,p,13+o,ROT_HALF);}
+      else{const a1=4+o,bq=h?6:7;S(h,row,p,0,a1);S(h,row,q,a1,a1+bq);S(h,row,t,a1+bq,a1+13);S(h,row,p,a1+13,ROT_HALF);}}});
+  return out;}
+async function rotAuto(mode){const R=rot();if(!rotStarters().some(Boolean)){toast('Put players on the depth chart first.');return;}if(R.touched&&!await ask('Auto-fill replaces the rotation you have built. Continue?','Replace'))return;R.segs=rotBuild(mode);R.auto=mode;delete R.touched;up('settings');toast(mode==='skill'?'Filled for skill: starters carry the minutes':'Filled for depth: minutes shared down the chart');}
 function rotSegHtml(s,ed){const r=ST.roster.find(x=>x.id===s.pid);if(!r)return '';const [f,l]=dcName(r.name);const len=s.b-s.a;const cum=rotCum(s);const bad=rotBusy(s.pid,s.h,s.a,s.b,s.id);
   return `<div class="rp-seg ${len<4?'sm':''} ${len<2?'xs':''} ${bad?'bad':''}" data-seg="${s.id}" style="left:${s.a/ROT_HALF*100}%;width:${len/ROT_HALF*100}%" ${ed?`role="button" tabindex="0" aria-label="${esc(r.name)}, minutes ${s.a} to ${s.b}, ${cum} played so far${bad?', also on the floor in another row':''}. Drag the middle to move, an edge to change the length, or press to change the player."`:`aria-label="${esc(r.name)}, minutes ${s.a} to ${s.b}"`} title="${esc(r.name)} · ${s.a}–${s.b} · ${cum} min so far${bad?' · also on the floor in another row':''}">${ed?'<i class="rp-gr"></i>':''}${dcPhoto(r)}<span class="rp-nm"><b>${esc(l||f)}</b><span>${esc(l?f:'')}</span></span>${roleBadge(r)}<span class="rp-sm" title="Minutes played through this stint">${cum}</span>${ed?'<i class="rp-gr"></i>':''}</div>`;}
 function rotationHtml(D,ch,tabs,ed){const R=rot();const placed=new Set(R.segs.map(s=>s.pid)).size;
@@ -2288,7 +2307,7 @@ function rotationHtml(D,ch,tabs,ed){const R=rot();const placed=new Set(R.segs.ma
   const half=h=>`<section class="rp-half" aria-label="${h?'Second':'First'} half"><div class="rp-hh"><span class="dc-bt">${h?'2nd half':'1st half'}</span><span class="dc-ct">${ROT_HALF} min</span></div>
     <div class="rp-tl"><span></span>${ruler}${Array.from({length:ROT_ROWS},(_,row)=>`<span class="rp-rn">${row+1}</span><div class="rp-lane" data-h="${h}" data-row="${row}" ${ed?'data-ed="1"':''}>${R.segs.filter(s=>s.h===h&&s.row===row).sort((x,y)=>x.a-y.a).map(s=>rotSegHtml(s,ed)).join('')}</div>`).join('')}</div></section>`;
   return `<div class="dc-head">${tabs}<span class="dc-stats">${placed} player${placed===1?'':'s'} placed</span></div>
-    <div class="rp-bar"><span class="hint" style="margin:0">${ed?'Tap a row to place a player. Drag a bar by the middle to move it, or by an edge to make it longer or shorter. Tap a bar to change or remove the player.':'Five rows per half, one for each player on the floor.'}</span>${ed?`<span class="rp-tools"><button class="btn btn-secondary btn-sm" onclick="rotStart()">Start from depth chart</button><button class="btn btn-ghost btn-sm" onclick="rotClear()">Clear</button></span>`:''}</div>
+    <div class="rp-bar"><span class="hint" style="margin:0">${ed?'Starters open each half. Tap a row to place a player. Drag a bar by the middle to move it, or by an edge to make it longer or shorter. Tap a bar to change or remove the player.':'Five rows per half, one for each player on the floor.'}</span>${ed?`<span class="rp-tools"><details class="exp rp-af"><summary>Auto-fill rotation</summary><div><button onclick="this.closest('details').open=false;rotAuto('skill')"><b>Optimize for skill</b><span>Starter heavy</span></button><button onclick="this.closest('details').open=false;rotAuto('depth')"><b>Optimize for depth</b><span>More balanced minutes down the depth chart</span></button></div></details><button class="btn btn-ghost btn-sm" onclick="rotClear()">Reset</button></span>`:''}</div>
     ${half(0)}${half(1)}`;}
 /* The picker: a small depth chart. Opened for an empty spot in a row (place) or for a bar (change or remove). */
 function rotPick(t){document.querySelectorAll('.dlg-ov.rp-pk').forEach(x=>x.remove());const R=rot();const D=depth(),ch=depthChart();const seg=t.seg?R.segs.find(s=>s.id===t.seg):null;if(t.seg&&!seg)return;
@@ -2301,21 +2320,21 @@ function rotPick(t){document.querySelectorAll('.dlg-ov.rp-pk').forEach(x=>x.remo
     ${bench.length?`<div class="dc-bt" style="margin:12px 0 6px">Bench / Unassigned</div><div class="rp-pbn">${bench.map(btn).join('')}</div>`:''}
     <div class="dlg-b" style="margin-top:14px">${seg?'<button class="btn btn-ghost btn-sm btn-danger" data-r="del">Remove from row</button>':''}<span style="flex:1"></span><button class="btn btn-secondary btn-sm" data-r="0">Cancel</button></div></div>`;
   const done=()=>{ov.remove();document.removeEventListener('keydown',key);};const key=e=>{if(e.key==='Escape')done();};document.addEventListener('keydown',key);
-  ov.addEventListener('click',e=>{const p=e.target.closest('[data-pid]');if(p&&!p.disabled){if(seg)seg.pid=p.dataset.pid;else R.segs.push({id:uid(),h,row,pid:p.dataset.pid,a,b});done();up('settings');return;}const x=e.target.closest('[data-r]');if(x){if(x.dataset.r==='del'){R.segs=R.segs.filter(s=>s!==seg);done();up('settings');}else done();return;}if(e.target===ov)done();});
+  ov.addEventListener('click',e=>{const p=e.target.closest('[data-pid]');if(p&&!p.disabled){if(seg)seg.pid=p.dataset.pid;else R.segs.push({id:uid(),h,row,pid:p.dataset.pid,a,b});R.touched=1;done();up('settings');return;}const x=e.target.closest('[data-r]');if(x){if(x.dataset.r==='del'){R.segs=R.segs.filter(s=>s!==seg);R.touched=1;done();up('settings');}else done();return;}if(e.target===ov)done();});
   document.body.appendChild(ov);}
 /* Pointer handling for the rows: a press without movement opens the picker; a drag on a bar moves it or changes its length, a minute at a time, and never over its neighbours in the row. */
 let RPD=null;
 document.addEventListener('pointerdown',e=>{const lane=e.target.closest&&e.target.closest('.rp-lane[data-ed]');if(!lane||e.button)return;const el=e.target.closest('.rp-seg');const rect=lane.getBoundingClientRect();
   if(el){const s=rot().segs.find(x=>x.id===el.dataset.seg);if(!s)return;const sr=el.getBoundingClientRect();const edge=Math.min(16,sr.width/3);const zone=e.clientX-sr.left<edge?'l':sr.right-e.clientX<edge?'r':'m';const [lo,hi]=rotRoom(s.h,s.row,s.a,s.b,s.id);RPD={s,el,zone,x:e.clientX,w:rect.width,a0:s.a,b0:s.b,lo,hi,drag:false};try{el.setPointerCapture(e.pointerId);}catch(_){ }e.preventDefault();}
   else RPD={tap:true,lane,x:e.clientX,y:e.clientY,rect};});
-document.addEventListener('pointermove',e=>{const d=RPD;if(!d)return;const dx=e.clientX-d.x;if(d.tap){if(Math.abs(dx)>8||Math.abs(e.clientY-d.y)>8)RPD=null;return;}if(!d.drag&&Math.abs(dx)<4)return;d.drag=true;d.el.classList.add('drag');const dm=Math.round(dx/d.w*ROT_HALF);const s=d.s;const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+document.addEventListener('pointermove',e=>{const d=RPD;if(!d)return;const dx=e.clientX-d.x;if(d.tap){if(Math.abs(dx)>8||Math.abs(e.clientY-d.y)>8)RPD=null;return;}if(!d.drag&&Math.abs(dx)<4)return;if(!d.drag)rot().touched=1;d.drag=true;d.el.classList.add('drag');const dm=Math.round(dx/d.w*ROT_HALF);const s=d.s;const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   if(d.zone==='l')s.a=cl(d.a0+dm,d.lo,d.b0-1);else if(d.zone==='r')s.b=cl(d.b0+dm,d.a0+1,d.hi);else{const len=d.b0-d.a0;s.a=cl(d.a0+dm,d.lo,d.hi-len);s.b=s.a+len;}
   d.el.style.left=(s.a/ROT_HALF*100)+'%';d.el.style.width=((s.b-s.a)/ROT_HALF*100)+'%';const m=d.el.querySelector('.rp-sm');if(m)m.textContent=rotCum(s);e.preventDefault();},{passive:false});
 const rotEnd=(e,cancel)=>{const d=RPD;if(!d)return;RPD=null;if(d.tap){if(cancel)return;const m=Math.floor((d.x-d.rect.left)/d.rect.width*ROT_HALF);rotPick({h:+d.lane.dataset.h,row:+d.lane.dataset.row,m});return;}
-  if(cancel){d.s.a=d.a0;d.s.b=d.b0;renderSheet();return;}if(d.drag)up('settings');else rotPick({seg:d.s.id});};
+  if(cancel){d.s.a=d.a0;d.s.b=d.b0;renderSheet();return;}if(d.drag){rot().touched=1;up('settings');}else rotPick({seg:d.s.id});};
 document.addEventListener('pointerup',e=>rotEnd(e,false));document.addEventListener('pointercancel',e=>rotEnd(e,true));
 document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.rp-lane[data-ed] .rp-seg');if(!el)return;const s=rot().segs.find(x=>x.id===el.dataset.seg);if(!s)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();rotPick({seg:s.id});return;}if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();const dir=e.key==='ArrowRight'?1:-1;const [lo,hi]=rotRoom(s.h,s.row,s.a,s.b,s.id);
-  if(e.shiftKey){s.b=Math.max(s.a+1,Math.min(hi,s.b+dir));}else{const len=s.b-s.a;s.a=Math.max(lo,Math.min(hi-len,s.a+dir));s.b=s.a+len;}up('settings');const again=document.querySelector(`.rp-seg[data-seg="${s.id}"]`);if(again)again.focus();});
+  if(e.shiftKey){s.b=Math.max(s.a+1,Math.min(hi,s.b+dir));}else{const len=s.b-s.a;s.a=Math.max(lo,Math.min(hi-len,s.a+dir));s.b=s.a+len;}rot().touched=1;up('settings');const again=document.querySelector(`.rp-seg[data-seg="${s.id}"]`);if(again)again.focus();});
 /* Drag and drop for the depth chart, on pointer events so it works with a mouse and on a tablet. A press without movement opens the player's ratings. */
 let DCD=null;
 function dcBind(sh){sh.querySelectorAll('[data-dp]').forEach(el=>{el.addEventListener('pointerdown',e=>{if(e.button)return;DCD={el,pid:el.dataset.dp,x:e.clientX,y:e.clientY,drag:false,ghost:null,over:null};});el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSkills(el.dataset.dp);}});el.addEventListener('dragstart',e=>e.preventDefault());});}
