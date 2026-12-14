@@ -2665,7 +2665,8 @@ function renderEditor0(){
   </details>
 
   </div>
-  <div class="row" style="justify-content:flex-end;margin-top:8px">
+  <div class="row" style="justify-content:flex-end;margin-top:8px;gap:6px">
+    ${ET==='library'?`<button class="btn btn-ghost btn-sm" onclick="openLibPane()">Manage drills &amp; plays</button>`:ET==='plan'?`<button class="btn btn-ghost btn-sm" onclick="printSheet('plan')">Save plan PDF</button>`:''}
     <button class="btn btn-ghost btn-sm btn-danger" onclick="clearPractice()">Clear this practice</button>
   </div>`;
 }
