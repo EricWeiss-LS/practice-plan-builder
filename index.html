@@ -1236,6 +1236,46 @@ a.lk,a.lk-btn{color:inherit}
 .dc-vt button{font-family:var(--font-display);font-weight:400;font-size:11pt;letter-spacing:.01em;padding:6px 14px}
 .rp-bar{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin:0 0 12px}
 .rp-tools{margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* ── Player page (print only) ─────────────────────────── */
+#ppPrint{display:none}
+@media print{
+  body.pp-on{background:#fff!important}
+  body.pp-on>*:not(#ppPrint){display:none!important}
+  body.pp-on #ppPrint{display:block!important}
+}
+.pp{width:10.3in;color:#111;font-family:var(--font-sans,Arial,sans-serif);background:#fff}
+.pp *{box-sizing:border-box}
+.pp-head{display:flex;align-items:center;gap:.12in;padding-bottom:.07in;margin-bottom:.12in;border-bottom:2pt solid #111}
+.pp-logo{flex:none;height:.5in;width:auto;max-width:.9in;object-fit:contain;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pp-tt{display:grid;min-width:0;flex:1;line-height:1.1}
+.pp-tt b{font-family:var(--font-display,Arial,sans-serif);font-weight:400;font-size:17pt;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-tt span{font-family:var(--font-mono,monospace);font-size:7.5pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#444}
+.pp-meta{flex:none;display:grid;justify-items:end;gap:.02in;font-family:var(--font-mono,monospace);font-size:8pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#333}
+.pp-dc{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:.08in}
+.pp-col{display:grid;gap:.05in;align-content:start;min-width:0}
+.pp-ch{font-family:var(--font-mono,monospace);font-size:8pt;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border-bottom:1.5pt solid #111;padding-bottom:.02in}
+.pp-pl{display:flex;align-items:center;gap:.07in;height:.5in;padding:.03in .05in;border:.75pt solid #777;border-radius:3pt;min-width:0}
+.pp-pl.none{border-style:dashed;border-color:#ccc}
+.pp-ph{flex:none;width:.38in;height:.42in;object-fit:cover;border:.5pt solid #777;border-radius:2pt;display:grid;place-items:center;font-family:var(--font-mono,monospace);font-size:7pt;color:#555}
+.pp-nm{display:grid;min-width:0;flex:1;line-height:1.12}
+.pp-nm b{font-family:var(--font-display,Arial,sans-serif);font-weight:400;font-size:10pt;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-nm span{font-size:7.5pt;color:#444;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp .dc-badge{position:static;flex:none;width:.2in;height:.23in;display:block;line-height:0}
+.pp .dc-badge svg{width:100%;height:100%;display:block}
+.pp-half{margin-top:.14in}
+.pp-hh{display:grid;grid-template-columns:.75in minmax(0,1fr);align-items:end;margin-bottom:.03in}
+.pp-hh b{font-family:var(--font-mono,monospace);font-size:8pt;letter-spacing:.12em;text-transform:uppercase}
+.pp-ruler{position:relative;height:.15in;font-family:var(--font-mono,monospace);font-size:7.5pt;font-weight:700}
+.pp-ruler span{position:absolute;bottom:0;transform:translateX(-50%)}
+.pp-ruler span:first-child{transform:none}
+.pp-ruler span:last-child{transform:translateX(-100%)}
+.pp-lane{position:relative;height:.37in;margin:0 0 .035in .75in;border:.75pt solid #777;border-radius:3pt;overflow:hidden}
+.pp-lane>i{position:absolute;top:0;bottom:0;width:0;border-left:.75pt dashed #bbb}
+.pp-seg{position:absolute;top:1.5pt;bottom:1.5pt;display:flex;align-items:center;gap:.05in;padding:0 .05in;min-width:0;border:1pt solid #111;border-radius:2pt;background:#ececec;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pp-seg .pp-nm b{font-size:9pt}
+.pp-seg .pp-nm span{font-size:7pt}
+.pp-seg.sm .dc-badge{display:none}
+.pp-sm{flex:none;font-family:var(--font-mono,monospace);font-size:9pt;font-weight:700}
 .rp-af{margin-left:0}
 .rp-af>summary{font-weight:700;color:var(--ink)}
 .rp-af>div{min-width:270px}
@@ -1484,6 +1524,7 @@ textarea.tn-note{width:100%;resize:vertical;padding:6px 7px}
       <div class="kb-h">Export</div>
       <button onclick="printSheet('plan')">Save plan PDF</button>
       <button onclick="printSheet('report')">Save report PDF</button>
+      <button onclick="document.getElementById('kebab').open=false;printPlayerPage()">Print player page</button>
       <div class="kb-h">Backup</div>
       <button onclick="bkBackupNow()">Back up now</button>
       <button onclick="bkRestore()">Restore…</button>
@@ -2346,6 +2387,20 @@ const rotEnd=(e,cancel)=>{const d=RPD;if(!d)return;RPD=null;if(d.tap){if(cancel)
 document.addEventListener('pointerup',e=>rotEnd(e,false));document.addEventListener('pointercancel',e=>rotEnd(e,true));
 document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.rp-lane[data-ed] .rp-seg');if(!el)return;const s=rot().segs.find(x=>x.id===el.dataset.seg);if(!s)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();rotPick({seg:s.id});return;}if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();const dir=e.key==='ArrowRight'?1:-1;const [lo,hi]=rotRoom(s.h,s.row,s.a,s.b,s.id);
   if(e.shiftKey){s.b=Math.max(s.a+1,Math.min(hi,s.b+dir));}else{const len=s.b-s.a;s.a=Math.max(lo,Math.min(hi-len,s.a+dir));s.b=s.a+len;}rot().touched=1;up('settings');const again=document.querySelector(`.rp-seg[data-seg="${s.id}"]`);if(again)again.focus();});
+/* Player page: one landscape letter sheet with a short team header, the depth chart and the rotation, in black on white, for the coach's pocket. It is laid out in inches and sent to the browser's own print dialog, so it can go to a printer or be saved as a PDF. Unassigned players are left off. */
+function ppHtml(){const D=depth(),ch=depthChart(),R=rot();const byId=id=>ST.roster.find(r=>r.id===id);
+  const ph=r=>r.photo?`<img class="pp-ph" src="${r.photo}" alt="">`:`<span class="pp-ph">${esc(initialsOf(r.name))}</span>`;
+  const rowsUsed=DEPTH_ROWS.map((_,ri)=>D.cols.some(c=>ch.slots[c.id][ri]));
+  const chart=`<div class="pp-dc" style="--n:${D.cols.length}">${D.cols.map(c=>`<div class="pp-col"><div class="pp-ch">${esc(depthColName(ch,c))}</div>${ch.slots[c.id].map((id,ri)=>{if(!rowsUsed[ri])return '';const r=id&&byId(id);if(!r)return '<div class="pp-pl none"></div>';const [f,l]=dcName(r.name);return `<div class="pp-pl">${ph(r)}<span class="pp-nm"><b>${esc(l||f)}</b><span>${esc(l?f+' · ':'')}${DEPTH_ROWS[ri]}</span></span>${roleBadge(r)}</div>`;}).join('')}</div>`).join('')}</div>`;
+  const half=h=>`<div class="pp-half"><div class="pp-hh"><b>${h?'2nd half':'1st half'}</b><div class="pp-ruler">${[0,5,10,15,20].map(m=>`<span style="left:${m/ROT_HALF*100}%">${m}</span>`).join('')}</div></div>${Array.from({length:ROT_ROWS},(_,row)=>`<div class="pp-lane">${[5,10,15].map(m=>`<i style="left:${m/ROT_HALF*100}%"></i>`).join('')}${R.segs.filter(s=>s.h===h&&s.row===row).sort((x,y)=>x.a-y.a).map(s=>{const r=byId(s.pid);if(!r)return '';const [f,l]=dcName(r.name);const len=s.b-s.a;return `<div class="pp-seg ${len<4?'sm':''}" style="left:${s.a/ROT_HALF*100}%;width:${len/ROT_HALF*100}%"><span class="pp-nm"><b>${esc(l||f)}</b><span>${esc(l?f:'')}</span></span>${roleBadge(r)}<span class="pp-sm">${rotCum(s)}</span></div>`;}).join('')}</div>`).join('')}</div>`;
+  const t=ST.team||{};let sea='';try{sea=(activeSeason()||{}).name||'';}catch(e){}const day=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+  const head=`<div class="pp-head">${t.logo?`<img class="pp-logo" src="${t.logo}" alt="">`:''}<div class="pp-tt"><b>${esc(t.name||'Team')}</b><span>Depth chart and rotation</span></div><div class="pp-meta">${sea?`<span>${esc(sea)}</span>`:''}<span>${esc(day)}</span></div></div>`;
+  return `<div class="pp">${head}${chart}${half(0)}${half(1)}</div>`;}
+function ppMount(){ppUnmount();const el=document.createElement('div');el.id='ppPrint';el.innerHTML=ppHtml();document.body.appendChild(el);const st=document.createElement('style');st.id='ppPage';st.textContent='@page{size:letter landscape;margin:.35in}';document.head.appendChild(st);document.body.classList.add('pp-on');return el;}
+function ppUnmount(){document.body.classList.remove('pp-on');['ppPrint','ppPage'].forEach(id=>{const x=document.getElementById(id);if(x)x.remove();});}
+function printPlayerPage(){if(!ST.roster.length||!depthPlaced().size){toast('Put players on the depth chart first.');return;}ppMount();const done=()=>{window.removeEventListener('afterprint',done);ppUnmount();};window.addEventListener('afterprint',done);
+  /* photos are data already in the page, but give the browser a beat to lay the sheet out before the dialog opens */
+  setTimeout(()=>{try{window.print();}catch(e){done();toast('This browser could not open the print dialog.');}},150);}
 /* Drag and drop for the depth chart, on pointer events so it works with a mouse and on a tablet. A press without movement opens the player's ratings. */
 let DCD=null;
 function dcBind(sh){sh.querySelectorAll('[data-dp]').forEach(el=>{el.addEventListener('pointerdown',e=>{if(e.button)return;DCD={el,pid:el.dataset.dp,x:e.clientX,y:e.clientY,drag:false,ghost:null,over:null};});el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSkills(el.dataset.dp);}});el.addEventListener('dragstart',e=>e.preventDefault());});}
