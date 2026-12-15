@@ -2259,11 +2259,25 @@ function skillChange(o){return o.v&&Array.isArray(o.log)&&o.log.length>1?o.v-o.l
 function skillSlot(id,k){const r=ST.roster.find(x=>x.id===id);if(!r)return null;if(!r.skills)r.skills={};const o=r.skills[k]||(r.skills[k]={v:null,log:[]});if(!Array.isArray(o.log))o.log=[];return o;}
 function setSkill(id,k,v){const o=skillSlot(id,k);if(!o)return;const last=o.log[o.log.length-1];const mine=last&&last.d===today()&&last.c===(coachId()||'');
   if(o.v===v){if(!mine)return;o.log.pop();o.v=o.log.length?o.log[o.log.length-1].v:null;up('settings',true);return;}
-  o.v=v;const e={d:today(),v,c:coachId()||'',pid:S?S.id:''};if(mine)o.log[o.log.length-1]=e;else o.log.push(e);up('settings',true);}
+  o.v=v;const e={d:today(),ts:new Date().toISOString(),v,c:coachId()||'',pid:S?S.id:''};if(mine)o.log[o.log.length-1]=e;else o.log.push(e);up('settings',true);}
 /* Player notes: dated entries, each tagged with any of the five skills. Notes written per skill before this existed are carried in as entries tagged with that skill. */
 function playerNotes(r){if(!r)return [];if(!Array.isArray(r.notes))r.notes=[];SKILLS.forEach(([k])=>{const o=r.skills&&r.skills[k];if(!o)return;const t=(o.note||'').trim();if(t){const last=Array.isArray(o.log)&&o.log[o.log.length-1];const d=(last&&last.d)||today();r.notes.push({id:uid(),d,ts:d+'T12:00:00.000Z',c:(last&&last.c)||'',text:t,tags:[k]});}delete o.note;});return r.notes;}
 function addPlayerNote(id,text,tags){const r=ST.roster.find(x=>x.id===id);text=(text||'').trim();if(!r||!text)return false;playerNotes(r).push({id:uid(),d:today(),ts:new Date().toISOString(),c:coachId()||'',pid:S?S.id:'',text,tags:SKILLS.map(([k])=>k).filter(k=>(tags||[]).includes(k))});up('settings',true);return true;}
-function delPlayerNote(id,nid){const r=ST.roster.find(x=>x.id===id);if(!r)return;r.notes=playerNotes(r).filter(n=>n.id!==nid);up('settings',true);}
+function delPlayerNote(id,nid){const r=ST.roster.find(x=>x.id===id);if(!r)return;r.notes=playerNotes(r).filter(n=>n.id!==nid);if(!Array.isArray(r.notesGone))r.notesGone=[];if(!r.notesGone.includes(nid))r.notesGone.push(nid);up('settings',true);}
+/* Player cards travel between coaches. Grades and notes live on the roster, which only the head coach's file used to carry, so an assistant's grade or note stayed on his device and was replaced by the next head coach file. Now every coach's backup file carries the cards, and they are merged rather than replaced: a rating entry is one coach's grade on one day (the newer one wins if the same coach changed it that day), the current grade is the latest entry from anyone, notes are joined by id, and a deleted note stays deleted everywhere. */
+const cardAt=e=>(e&&(e.ts||((e.d||'')+'T12:00:00.000Z')))||'';
+function cardsPayload(){const cp=x=>JSON.parse(JSON.stringify(x));return (ST.roster||[]).map(r=>({id:r.id,name:r.name,skills:r.skills?cp(r.skills):{},intang:r.intang&&typeof r.intang==='object'?cp(r.intang):null,notes:cp(playerNotes(r)),gone:(r.notesGone||[]).slice()})).filter(c=>Object.keys(c.skills).length||c.intang||c.notes.length||c.gone.length);}
+function mergeCards(cards){let n=0;const low=x=>String(x||'').trim().toLowerCase();
+  const logs=(o,src)=>{if(!src||!Array.isArray(src.log))return;if(!Array.isArray(o.log))o.log=[];const by={};o.log.forEach((e,i)=>{by[(e.d||'')+'|'+(e.c||'')]=i;});
+    src.log.forEach(e=>{if(!e||!e.d||e.v==null)return;const k=e.d+'|'+(e.c||'');if(by[k]==null){by[k]=o.log.push({...e})-1;n++;}else{const cur=o.log[by[k]];if(cardAt(e)>cardAt(cur)&&e.v!==cur.v){o.log[by[k]]={...e};n++;}}});
+    o.log.sort((a,b)=>cardAt(a).localeCompare(cardAt(b)));o.v=o.log.length?o.log[o.log.length-1].v:null;};
+  (cards||[]).forEach(c=>{if(!c)return;const r=ST.roster.find(x=>x.id===c.id)||ST.roster.find(x=>low(x.name)&&low(x.name)===low(c.name));if(!r)return;
+    Object.entries(c.skills||{}).forEach(([k,src])=>{if(!r.skills)r.skills={};logs(r.skills[k]||(r.skills[k]={v:null,log:[]}),src);});
+    if(c.intang){const I=intangOf(r);Object.entries(c.intang).forEach(([k,src])=>logs(I[k]||(I[k]={v:null,log:[]}),src));}
+    const gone=new Set([...(r.notesGone||[]),...(c.gone||[])]);const mine=playerNotes(r);const have=new Set(mine.map(x=>x.id));
+    (c.notes||[]).forEach(x=>{if(x&&x.id&&!have.has(x.id)&&!gone.has(x.id)){mine.push({...x});have.add(x.id);n++;}});
+    const kept=mine.filter(x=>!gone.has(x.id));if(kept.length!==mine.length)n++;r.notes=kept.sort((a,b)=>cardAt(a).localeCompare(cardAt(b)));if(gone.size)r.notesGone=[...gone];});
+  return n;}
 /* Intangibles are tracked the way skills are: one current rating per player and category for the whole staff, carried from practice to practice, with every change logged for the trend line. The first time a player is read, his log is built from the per-practice ratings already recorded (the staff average for each practice date). */
 function intangOf(r){if(!r)return {};if(r.intang&&typeof r.intang==='object')return r.intang;const I=r.intang={};
   const ps=Object.values(LIB||{}).filter(p=>(p.meta||{}).date).sort((x,y)=>x.meta.date.localeCompare(y.meta.date));
@@ -2271,7 +2285,7 @@ function intangOf(r){if(!r)return {};if(r.intang&&typeof r.intang==='object')ret
 /* Record a change (v) or undo today's own change (null). */
 function intRecord(id,k,v){const r=ST.roster.find(x=>x.id===id);if(!r)return null;const I=intangOf(r);const o=I[k]||(I[k]={v:null,log:[]});const last=o.log[o.log.length-1];const mine=last&&last.d===today()&&last.c===(coachId()||'');
   if(v==null){if(mine){o.log.pop();o.v=o.log.length?o.log[o.log.length-1].v:null;}return o;}
-  if(o.v===v&&last)return o;o.v=v;const e={d:today(),v,c:coachId()||'',pid:S?S.id:''};if(mine)o.log[o.log.length-1]=e;else o.log.push(e);return o;}
+  if(o.v===v&&last)return o;o.v=v;const e={d:today(),ts:new Date().toISOString(),v,c:coachId()||'',pid:S?S.id:''};if(mine)o.log[o.log.length-1]=e;else o.log.push(e);return o;}
 function setIntangible(id,k,v){const r=ST.roster.find(x=>x.id===id);if(!r)return;const cur=(intangOf(r)[k]||{}).v;const o=intRecord(id,k,cur===v?null:v);
   /* keep this practice's own record in step, so the practice-by-practice reports in Track still have it */
   if(S&&seasonEditable()&&coachId()){const R=my().ratings;if(R){if(!R.players)R.players={};const pr=R.players[id]||(R.players[id]={});if(o&&o.v)pr[k]=o.v;else delete pr[k];if(Array.isArray(R.rated)&&Object.keys(pr).length&&!R.rated.includes(id))R.rated.push(id);}persist('practice');}
@@ -3515,19 +3529,22 @@ function bkRenderStatus(){const el=document.getElementById('bkStatus');if(!el)re
   else el.innerHTML=`<span class="bk-dot"></span>Not backed up yet`;
   const txt=BK.dir?(BK.perm==='granted'?`Folder: ${BK.dir.name}`:`Folder: ${BK.dir.name} (reconnect)`):'No folder · backs up as a download';['bkFolder','bkFolderTf'].forEach(id=>{const f=document.getElementById(id);if(f)f.textContent=txt;});}
 function libraryPayload(){drills();return {kind:'luceo-library',version:2,exportedAt:new Date().toISOString(),app:'Practice Plan Builder',coachId:coachId(),coachName:coachName(coachId()),settings:JSON.parse(JSON.stringify(ST)),practices:Object.values(LIB).map(p=>JSON.parse(JSON.stringify(p)))};}
-function resultsPayload(){const cid=coachId();return {kind:'luceo-results',version:1,exportedAt:new Date().toISOString(),app:'Practice Plan Builder',coachId:cid,coachName:coachName(cid),team:ST.team.name,practices:Object.values(LIB).filter(p=>p.results&&p.results[cid]).map(p=>({id:p.id,number:p.meta.number,date:p.meta.date,results:{[cid]:JSON.parse(JSON.stringify(p.results[cid]))}}))};}
+function resultsPayload(){const cid=coachId();return {kind:'luceo-results',version:1,exportedAt:new Date().toISOString(),app:'Practice Plan Builder',coachId:cid,coachName:coachName(cid),team:ST.team.name,cards:cardsPayload(),practices:Object.values(LIB).filter(p=>p.results&&p.results[cid]).map(p=>({id:p.id,number:p.meta.number,date:p.meta.date,results:{[cid]:JSON.parse(JSON.stringify(p.results[cid]))}}))};}
 function backupPayload(){return isHead()?libraryPayload():resultsPayload();}
 function mergeResults(payload){let added=0,updated=0,missing=[];(payload.practices||[]).forEach(fp=>{const p=LIB[fp.id];if(!p){missing.push(`#${fp.number||'?'} ${fp.date||''}`);return;}if(!p.results)p.results={};Object.entries(fp.results||{}).forEach(([cid,b])=>{if(p.results[cid])updated++;else added++;p.results[cid]=b;});});
   if(payload.coachId&&payload.coachName&&!coach(payload.coachId))coaches().push({id:payload.coachId,name:payload.coachName,role:'assistant'});
-  migrate();saveLocal();if(DB&&CAN_WRITE){Object.values(LIB).forEach(p=>DB.doc('practices/'+p.id).set(JSON.parse(JSON.stringify(p))).catch(()=>{}));DB.doc('settings/main').set(JSON.parse(JSON.stringify(ST))).catch(()=>{});}
-  renderAll(true);return {added,updated,missing};}
+  let cards=0;try{cards=mergeCards(payload.cards);}catch(e){}
+  migrate();saveLocal();if(cards)bkTouch(); /* new grades or notes go back out in this coach's own file */
+  if(DB&&CAN_WRITE){Object.values(LIB).forEach(p=>DB.doc('practices/'+p.id).set(JSON.parse(JSON.stringify(p))).catch(()=>{}));DB.doc('settings/main').set(JSON.parse(JSON.stringify(ST))).catch(()=>{});}
+  renderAll(true);return {added,updated,missing,cards};}
 const slug=s=>(s||'team').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function bkFilename(withTime){const d=new Date();const day=d.toISOString().slice(0,10);const hm=String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');return `luceo-${isHead()?'library':'results'}-${slug(ST.team.name)}-${slug(coachName(coachId()))}-${day}${withTime?'-'+hm:''}.json`;}
 function bkMarkSaved(){BK.dirtySince=null;BK.lastBackup=new Date().toISOString();bkSaveMeta();bkRenderStatus();}
 async function exportLibrary(){await deliver(bkFilename(true),JSON.stringify(backupPayload(),null,2),'application/json');bkMarkSaved();}
 function summarize(payload){const ps=(payload.practices||[]).slice().sort((a,b)=>(a.meta.date||'').localeCompare(b.meta.date||''));const st=payload.settings||{};
   return {team:(st.team||{}).name||'(no team)',count:ps.length,from:ps[0]?ps[0].meta.date:'',to:ps[ps.length-1]?ps[ps.length-1].meta.date:'',plays:(st.playbook||[]).reduce((a,s)=>a+s.groups.reduce((x,g)=>x+g.plays.length,0),0),roster:(st.roster||[]).length,exportedAt:payload.exportedAt||''};}
-async function applyLibrary(payload){const mine=coachId();const keep={};Object.values(LIB).forEach(p=>{if(p.results)keep[p.id]=p.results;});ST=payload.settings;LIB={};payload.practices.forEach(p=>{p.results={...(keep[p.id]||{}),...(p.results||{})};if(mine&&keep[p.id]&&keep[p.id][mine])p.results[mine]=keep[p.id][mine];LIB[p.id]=p;});if(mine&&!coach(mine)){ACTIVE=null;}migrate();S=sorted()[sorted().length-1]||null;if(!S){S=blankPractice(1);LIB[S.id]=S;}
+async function applyLibrary(payload,keepCards){const mine=coachId();const keep={};Object.values(LIB).forEach(p=>{if(p.results)keep[p.id]=p.results;});let myCards=null;if(keepCards){try{myCards=cardsPayload();}catch(e){}} /* a synced head coach file replaces the team, but the grades and notes on this device are merged back in */
+  ST=payload.settings;LIB={};payload.practices.forEach(p=>{p.results={...(keep[p.id]||{}),...(p.results||{})};if(mine&&keep[p.id]&&keep[p.id][mine])p.results[mine]=keep[p.id][mine];LIB[p.id]=p;});if(mine&&!coach(mine)){ACTIVE=null;}migrate();if(myCards){try{mergeCards(myCards);}catch(e){}}S=sorted()[sorted().length-1]||null;if(!S){S=blankPractice(1);LIB[S.id]=S;}
   saveLocal();if(DB&&CAN_WRITE){try{const q=await DB.collection('practices').get();for(const d of q.docs){if(!LIB[d.id])await DB.doc('practices/'+d.id).delete();}await DB.doc('settings/main').set(JSON.parse(JSON.stringify(ST)));for(const p of Object.values(LIB))await DB.doc('practices/'+p.id).set(JSON.parse(JSON.stringify(p)));}catch(e){}}
   bkMarkSaved();renderAll(true);toast('Library restored');}
 async function confirmImport(payload,sourceLabel){if(payload&&payload.kind==='luceo-team'){await applyTeam(payload,sourceLabel);return;}
@@ -3986,8 +4003,8 @@ async function bkSync(quiet){if(!BK.dir||BK.perm!=='granted')return null;const f
   const me=coachId();const report=[];BK.applied=BK.applied||{};
   const tn=spaLow((ST.team||{}).name);for(const [key,{f,j}] of Object.entries(newest)){if(j.coachId===me)continue;if(BK.applied[key]&&f.mod<=BK.applied[key])continue;
     const jn=spaLow(j.kind==='luceo-library'?((j.settings||{}).team||{}).name:j.team);if(jn&&tn&&jn!==tn)continue; /* a file from another team in the same folder is not ours */
-    if(j.kind==='luceo-library'){if(isHead())continue;const h=(j.settings&&j.settings.coaches||[]).find(c=>c.id===j.coachId);if(!(h&&h.role==='head'))continue;await applyLibrary(j);report.push(`Plan and library from ${j.coachName||'head coach'}`);}
-    else if(j.kind==='luceo-results'){const r=mergeResults(j);if(r.added+r.updated)report.push(`${j.coachName||'Coach'}: ${r.added+r.updated} practice${r.added+r.updated===1?'':'s'}`);}
+    if(j.kind==='luceo-library'){if(isHead())continue;const h=(j.settings&&j.settings.coaches||[]).find(c=>c.id===j.coachId);if(!(h&&h.role==='head'))continue;await applyLibrary(j,true);report.push(`Plan and library from ${j.coachName||'head coach'}`);}
+    else if(j.kind==='luceo-results'){const r=mergeResults(j);if(r.added+r.updated)report.push(`${j.coachName||'Coach'}: ${r.added+r.updated} practice${r.added+r.updated===1?'':'s'}`);else if(r.cards)report.push(`${j.coachName||'Coach'}: player grades and notes`);}
     BK.applied[key]=f.mod;}
   BK.lastSync=Date.now();bkSaveMeta();if(report.length&&!quiet)toast('Synced · '+report.join(' · '));return report;}
 async function bkBackupNow(){if(!BK.dir){await exportLibrary();return;}if(BK.perm!=='granted'){await bkReconnect();if(BK.perm!=='granted'){await exportLibrary();return;}}const rep=await bkSync(true);if(await bkWrite())toast('Backed up to '+BK.dir.name+(rep&&rep.length?' · pulled '+rep.join(', '):''));}
